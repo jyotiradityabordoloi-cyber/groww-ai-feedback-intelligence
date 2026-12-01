@@ -1,0 +1,23 @@
+# Secrets
+.env
+credentials.json
+token.json
+
+# Local state
+*.db
+*.db-wal
+*.db-shm
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/exports/*
+!data/exports/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.streamlit/secrets.toml
