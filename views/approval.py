@@ -129,7 +129,7 @@ def _action_card(name: str, row: dict, extra: str = "") -> str:
 def render() -> None:
     ctx = get_ctx()
     page_header("Approval Center", "Review the exact content that would be written. Nothing leaves this app "
-                                   "until you approve it.")
+                                   "until you approve it.", icon_name="verified_user")
     state = need_run(ctx)
     if not state:
         return

@@ -48,14 +48,25 @@ def html_block(markup: str) -> None:
 
 
 # ------------------------------------------------------------------ text
-def page_header(title: str, subtitle: str | None = None, eyebrow: str | None = None) -> None:
+def icon(name: str, size: int | None = None) -> str:
+    """Material Symbols Rounded glyph (the font Streamlit already ships for its own icons)."""
+    style = f' style="font-size:{size}px"' if size else ""
+    return f'<span class="gfi-icon" aria-hidden="true"{style}>{esc(name)}</span>'
+
+
+def page_header(title: str, subtitle: str | None = None, eyebrow: str | None = None,
+                icon_name: str | None = None) -> None:
     parts = []
     if eyebrow:
         parts.append(f'<div class="gfi-eyebrow">{esc(eyebrow)}</div>')
     parts.append(f'<h1 class="gfi-title">{esc(title)}</h1>')
     if subtitle:
         parts.append(f'<div class="gfi-subtitle">{subtitle}</div>')
-    html_block("<div>" + "".join(parts) + "</div>")
+    text = "<div>" + "".join(parts) + "</div>"
+    if icon_name:
+        html_block(f'<div class="gfi-ph"><div class="tile">{icon(icon_name)}</div>{text}</div>')
+    else:
+        html_block(text)
 
 
 def section_header(title: str, description: str | None = None) -> None:
@@ -81,10 +92,44 @@ def banner(title: str, body: str = "", tone: str = "blue") -> None:
 
 
 # ------------------------------------------------------------------ cards
-def kpi_card(label: str, value: Any, sub: str | None = None, tone: str | None = None) -> str:
+_TONE_ALIAS = {"accent": "teal", None: "teal"}
+
+
+def kpi_card(label: str, value: Any, sub: str | None = None, tone: str | None = None,
+             icon_name: str | None = None, delta: tuple[str, str] | None = None) -> str:
+    """KPI card: optional icon circle, value, label, sub-line and a delta badge.
+
+    delta = (text, "up" | "down" | "flat"); only pass real comparisons (e.g. vs the previous run).
+    """
+    tone = _TONE_ALIAS.get(tone, tone)
     sub_html = f'<div class="gfi-kpi-sub" title="{esc(html.unescape(sub))}">{sub}</div>' if sub else ""
-    return (f'<div class="gfi-card gfi-kpi{f" tone-{tone}" if tone else ""}">'
-            f'<div class="gfi-kpi-label">{esc(label)}</div><div class="gfi-kpi-value">{esc(value)}</div>{sub_html}</div>')
+    arrow = {"up": "arrow_upward", "down": "arrow_downward", "flat": "remove"}
+    delta_html = (f'<span class="gfi-delta {delta[1]}" title="Change vs the previous run">'
+                  f'{icon(arrow.get(delta[1], "remove"), 14)}{esc(delta[0])}</span>' if delta else "")
+    ico = f'<div class="ico">{icon(icon_name)}</div>' if icon_name else ""
+    return (f'<div class="gfi-card gfi-kpi tone-{tone}">{ico}<div class="body">'
+            f'<div class="gfi-kpi-value">{esc(value)}</div><div class="gfi-kpi-label">{esc(label)}</div>'
+            f'{sub_html}{delta_html}</div></div>')
+
+
+def stars(rating: Any) -> str:
+    try:
+        n = max(0, min(5, int(rating)))
+    except (TypeError, ValueError):
+        n = 0
+    return (f'<span class="gfi-stars" role="img" aria-label="{n} out of 5 stars">'
+            + "★" * n + f'<span class="off">{"★" * (5 - n)}</span></span>')
+
+
+def theme_chip(name: str | None) -> str:
+    if not name or name == "Unassigned":
+        return '<span class="gfi-tchip none">Unassigned</span>'
+    return f'<span class="gfi-tchip">{esc(name)}</span>'
+
+
+def sentiment_pill(sentiment: str | None) -> str:
+    tone = {"positive": "green", "negative": "red", "neutral": "amber"}.get(sentiment or "", "gray")
+    return pill((sentiment or "unknown").title(), tone)
 
 
 def kpi_row(cards: list[str]) -> None:

@@ -40,7 +40,8 @@ def render() -> None:
     ctx = get_ctx()
     head, act = st.columns([4, 1], vertical_alignment="bottom")
     with head:
-        page_header("Reports", "Generated reports for the current run. Edits happen in the Approval Center.")
+        page_header("Reports", "Generated reports for the current run. Edits happen in the Approval Center.",
+                    icon_name="description")
     state = need_run(ctx)
     if not state:
         return

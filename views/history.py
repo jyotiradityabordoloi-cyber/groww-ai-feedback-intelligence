@@ -30,7 +30,8 @@ def _summary(ctx, run_id: str) -> dict:
 
 def render() -> None:
     ctx = get_ctx()
-    page_header("Run history", "Every analysis run, its approval decision and external action results.")
+    page_header("Run History", "Every analysis run, its approval decision and external action results.",
+                icon_name="history")
     runs = ctx.repo.list_runs(limit=200)
     if not runs:
         html_block('<div class="gfi-empty"><div class="t">No runs yet</div>'
@@ -88,9 +89,9 @@ def render() -> None:
         with top_row[1]:
             if st.button("Open this run", type="primary", key="rh_open", width="stretch"):
                 nav.go("overview", run_id=rid)
-        kpi_row([kpi_card("Reviews analysed", f"{sm['analysed']:,}"),
-                 kpi_card("Positive", f"{sm['positive_pct']}%"), kpi_card("Negative", f"{sm['negative_pct']}%"),
-                 kpi_card("Fee evidence", sm["fee_evidence"], esc(sm["fee"]))])
+        kpi_row([kpi_card("Reviews analysed", f"{sm['analysed']:,}", tone="blue", icon_name="forum"),
+                 kpi_card("Positive", f"{sm['positive_pct']}%", tone="green", icon_name="sentiment_satisfied"), kpi_card("Negative", f"{sm['negative_pct']}%", tone="red", icon_name="sentiment_dissatisfied"),
+                 kpi_card("Fee evidence", sm["fee_evidence"], esc(sm["fee"]), icon_name="stacks")])
         with st.expander("Weekly pulse from this run"):
             html_block(doc_html((s.get("weekly_pulse") or {}).get("text", "Not generated.")))
         with st.expander("Fee explanation from this run"):

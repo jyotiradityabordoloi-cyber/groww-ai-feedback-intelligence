@@ -30,7 +30,17 @@ def _script(module: str) -> str:
 def ui_env(env, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", env.settings.database_url)
     monkeypatch.setenv("DATA_DIR", str(env.settings.data_dir))
+    # No real services in UI tests: the sidebar's cached read-only status check must find nothing to call.
     monkeypatch.setenv("GROQ_API_KEY", "")
+    monkeypatch.setenv("NOTION_API_KEY", "")
+    monkeypatch.setenv("NOTION_DATABASE_ID", "")
+    monkeypatch.setenv("GMAIL_TOKEN_FILE", str(env.settings.data_dir / "no_token.json"))
+    monkeypatch.setenv("GMAIL_CREDENTIALS_FILE", str(env.settings.data_dir / "no_credentials.json"))
+    import config.settings as cs
+
+    # app.py reads the process-wide cached settings: point them at the temporary database,
+    # never the real one.
+    assert cs.get_settings(refresh=True).database_url == env.settings.database_url
     yield env
     import config.settings as cs
 
@@ -125,3 +135,106 @@ def test_app_shell_navigates_to_every_page(ui_env):
     from ui import nav
     assert set(nav.PAGES) == {"overview", "reviews", "insights", "reports", "approval", "history", "config"}
     assert ui_env.notion.created == [] and ui_env.gmail.drafts_created == []
+
+
+# ------------------------------------------------------------------ onboarding
+def test_tutorial_starts_on_first_visit_and_not_after_skip(ui_env):
+    at = AppTest.from_file("../app.py", default_timeout=90).run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["tour_step"] == 0  # welcome modal for a first-time user
+
+    from ui import onboarding
+
+    ui_env.repo.set_setting("local", onboarding.SETTING_KEY, "skipped")
+    again = AppTest.from_file("../app.py", default_timeout=90).run()  # a new browser session / restart
+    assert again.session_state["tour_step"] is None
+
+
+def test_tutorial_does_not_return_after_completion(ui_env):
+    from ui import onboarding
+
+    ui_env.repo.set_setting("local", onboarding.SETTING_KEY, "completed")
+    at = AppTest.from_file("../app.py", default_timeout=90).run()
+    assert not at.exception and at.session_state["tour_step"] is None
+
+
+def test_tutorial_steps_navigate_and_persist(ui_env):
+    """Drive the step card on the Review Intelligence page: Next, Previous, Finish."""
+    script = (
+        "import config.settings as cs\ncs.get_settings(refresh=True)\n"
+        "from ui.theme import inject_css\ninject_css()\n"
+        "from views import review_intelligence\nreview_intelligence.render()\n"
+        "from ui import onboarding\nonboarding.render('reviews')\n"
+    )
+    at = AppTest.from_string(script, default_timeout=60)
+    at.session_state["tour_step"] = 1
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    text = " ".join(m.value for m in at.markdown)
+    assert "STEP 1 OF 3" in text and "Google Play" in text
+    at.button(key="tour_next").click().run()
+    assert at.session_state["tour_step"] == 2
+    assert "STEP 2 OF 3" in " ".join(m.value for m in at.markdown)
+    at.button(key="tour_prev").click().run()
+    assert at.session_state["tour_step"] == 1
+    at.button(key="tour_next").click().run()
+    at.button(key="tour_next").click().run()
+    assert at.session_state["tour_step"] == 3
+    assert "Approve reports" in " ".join(m.value for m in at.markdown)
+    at.button(key="tour_finish").click().run()
+    assert at.session_state["tour_step"] is None
+    from ui import onboarding
+
+    assert ui_env.repo.get_setting("local", onboarding.SETTING_KEY) == "completed"
+
+
+def test_tutorial_skip_from_step_persists(ui_env):
+    script = (
+        "import config.settings as cs\ncs.get_settings(refresh=True)\n"
+        "from ui import onboarding\nonboarding.render('reviews')\n"
+    )
+    at = AppTest.from_string(script, default_timeout=60)
+    at.session_state["tour_step"] = 2
+    at.run()
+    at.button(key="tour_skip").click().run()
+    from ui import onboarding
+
+    assert at.session_state["tour_step"] is None
+    assert ui_env.repo.get_setting("local", onboarding.SETTING_KEY) == "skipped"
+
+
+def test_replay_restarts_tutorial(ui_env):
+    from ui import onboarding
+
+    ui_env.repo.set_setting("local", onboarding.SETTING_KEY, "completed")
+    at = _run("configuration")
+    assert not at.exception
+    at.button(key="cfg_replay").click().run()
+    assert at.session_state["tour_step"] == 0
+    # Replaying does not erase the stored outcome until the user finishes or skips again.
+    assert ui_env.repo.get_setting("local", onboarding.SETTING_KEY) == "completed"
+
+
+# ------------------------------------------------------------------- assistant
+def test_assistant_answers_are_grounded_in_run_data(ui_env):
+    from ui.assistant import answer
+
+    s = ui_env.state
+    ids = {r["review_id"] for r in s["cleaned_reviews"]}
+    for qid in ("complaints", "fees", "increasing", "features"):
+        html_out = answer(qid, s)
+        assert html_out
+        for rid in [r for r in ids if r in html_out]:
+            text = next(r["review_text"] for r in s["cleaned_reviews"] if r["review_id"] == rid)
+            from ui.components import esc
+
+            assert esc(text) in html_out  # quoted verbatim alongside its ID
+    assert "Not enough evidence" in answer("fees", {**s, "fee_issue": {"status": "insufficient_evidence"}})
+
+
+def test_review_rows_open_details(ui_env):
+    at = _run("review_intelligence")
+    first = next(b for b in at.button if b.key and b.key.startswith("open_"))
+    first.click().run()
+    assert not at.exception
+    assert "Review detail" in " ".join(m.value for m in at.markdown)

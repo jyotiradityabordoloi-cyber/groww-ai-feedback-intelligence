@@ -32,9 +32,10 @@ def render() -> None:
             rng = data_range(state_preview)
             sub = (f"Analysis period {esc(state_preview.get('start_date'))} – {esc(state_preview.get('end_date'))}"
                    + (f" · reviews dated {esc(rng[0])} – {esc(rng[1])}" if rng else ""))
-            page_header("Executive overview", sub, run_eyebrow(state_preview))
+            page_header("Executive overview", sub, run_eyebrow(state_preview), icon_name="space_dashboard")
         else:
-            page_header("Executive overview", "Customer feedback intelligence for the Groww app.")
+            page_header("Executive overview", "Customer feedback intelligence for the Groww app.",
+                        icon_name="space_dashboard")
 
     state = need_run(ctx)
     if not state:
@@ -58,12 +59,12 @@ def render() -> None:
     pct = lambda k: round(100 * s.get(k, 0) / n) if n else 0  # noqa: E731
     st.write("")
     kpi_row([
-        kpi_card("Reviews analysed", f"{n:,}", f"of {state.get('total_reviews', 0):,} collected", "blue"),
-        kpi_card("Positive sentiment", f"{pct('positive')}%", f"{s.get('positive', 0):,} reviews", "green"),
-        kpi_card("Negative reviews", f"{s.get('negative', 0):,}", f"{pct('negative')}% of analysed", "red"),
+        kpi_card("Reviews analysed", f"{n:,}", f"of {state.get('total_reviews', 0):,} collected", "blue", icon_name="forum"),
+        kpi_card("Positive sentiment", f"{pct('positive')}%", f"{s.get('positive', 0):,} reviews", "green", icon_name="sentiment_satisfied"),
+        kpi_card("Negative reviews", f"{s.get('negative', 0):,}", f"{pct('negative')}% of analysed", "red", icon_name="sentiment_dissatisfied"),
         kpi_card("Fee-related signals", f"{fee.get('evidence_count', 0)}",
                  esc(fee.get("fee_name")) if fee.get("status") == "identified" else "Insufficient evidence",
-                 "accent" if fee.get("status") == "identified" else None),
+                 "accent" if fee.get("status") == "identified" else None, icon_name="stacks"),
     ])
 
     # ------------------------------------------------ sentiment + themes

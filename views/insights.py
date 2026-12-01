@@ -34,7 +34,8 @@ def _components_html(t: dict) -> str:
 
 def render() -> None:
     ctx = get_ctx()
-    page_header("AI insights", "Themes, evidence and implications from the current run.")
+    page_header("AI Insights", "Themes, evidence and implications from the current run.",
+                icon_name="auto_awesome")
     state = need_run(ctx)
     if not state:
         return

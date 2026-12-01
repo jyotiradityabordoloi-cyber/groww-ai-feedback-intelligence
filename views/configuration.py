@@ -36,7 +36,8 @@ def render() -> None:
     s = ctx.settings
     head, act = st.columns([4, 1], vertical_alignment="bottom")
     with head:
-        page_header("Configuration", "Read from .env. Secrets are masked and never shown in full.")
+        page_header("Configuration", "Read from .env. Secrets are masked and never shown in full.",
+                    icon_name="settings")
     with act:
         live = st.button("Check connections", key="cfg_live", width="stretch",
                          help="Read-only calls: lists Groq models, reads the Notion database, refreshes the Gmail token.")
@@ -48,6 +49,23 @@ def render() -> None:
     problems = s.validate()
     for e in problems["errors"]:
         banner("Configuration error", esc(e), tone="red")
+
+    # ----------------------------------------------------- help & tutorial
+    from ui import onboarding
+
+    tut = onboarding.status(ctx)
+    with st.container(border=True, key="card_cfg_help"):
+        h1, h2 = st.columns([4, 1], vertical_alignment="center")
+        with h1:
+            state_txt = {"completed": pill("Completed", "green"), "skipped": pill("Skipped", "gray")}.get(
+                tut, pill("Not started", "amber"))
+            html_block(f'<div class="gfi-row between"><span class="gfi-theme-name">Help & tutorial</span>{state_txt}'
+                       '</div><div class="gfi-muted" style="font-size:0.88rem;margin-top:4px">A three-step tour of '
+                       'collecting reviews, exploring insights and approving reports. It only appears automatically '
+                       'on first use.</div>')
+        with h2:
+            st.button("Replay tutorial", key="cfg_replay", type="primary", icon=":material/play_circle:",
+                      on_click=onboarding.replay, width="stretch")
 
     g, n = info["groq"], info["notion"]
     gm = info["gmail"]

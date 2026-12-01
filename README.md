@@ -115,6 +115,15 @@ Intelligence, AI Insights, Reports, Approval Center, Run History and Configurati
 `views/`, reusable components (KPI cards, status pills, theme cards, timeline, review table, charts) in
 `ui/`, and the colour tokens in `.streamlit/config.toml` plus `ui/theme.py`.
 
+**First-time tutorial.** New users get a welcome modal and a three-step tour (Analyse reviews → Explore
+insights → Approve reports) that highlights the relevant controls. Finishing or skipping it is saved per user
+in the `user_settings` table, so it never reappears on its own; replay it from **Configuration → Help &
+tutorial** or the sidebar's **Replay tutorial** button.
+
+**Feedback assistant (Beta).** The suggested questions on Review Intelligence are answered by computing
+from the current run's data (counts, themes, fee evidence and verbatim quotes with review IDs). No text is
+generated, so answers cannot invent facts.
+
 ```bash
 streamlit run app.py
 python cli.py analyze --source google_play          # headless analysis (no approval/execution in CLI)
