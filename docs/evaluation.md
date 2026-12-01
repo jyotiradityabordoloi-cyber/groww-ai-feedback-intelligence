@@ -1,6 +1,6 @@
 # Evaluation
 
-## Automated tests (73, all passing on 2026-12-01)
+## Automated tests (92, all passing on 2026-12-02)
 
 `python -m pytest` — runs in about 35 s, offline except for one test that starts the MCP server as a
 local subprocess. Notion and Gmail are **mocks** (`tests/conftest.py`: `FakeNotion`,

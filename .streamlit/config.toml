@@ -1,0 +1,41 @@
+# Visual theme for the Streamlit UI. Custom component styles live in ui/theme.py and use
+# the same tokens so native widgets and custom cards match.
+
+[theme]
+base = "dark"
+primaryColor = "#E0705B"            # muted coral accent
+backgroundColor = "#141518"         # charcoal, not black
+secondaryBackgroundColor = "#1C1E22"
+textColor = "#E7E8EB"
+borderColor = "#2C2F35"
+showWidgetBorder = true
+linkColor = "#7FA6EE"
+linkUnderline = false
+baseRadius = "10px"
+buttonRadius = "8px"
+baseFontSize = 15
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+headingFontWeights = [650, 600, 600, 600, 600, 600]
+codeFont = "monospace"
+codeFontSize = "0.82rem"
+codeBackgroundColor = "#1F2226"
+dataframeBorderColor = "#2C2F35"
+dataframeHeaderBackgroundColor = "#1F2226"
+blueColor = "#7FA6EE"
+greenColor = "#3DB688"
+orangeColor = "#E3A64B"
+redColor = "#E5615A"
+yellowColor = "#E3A64B"
+chartCategoricalColors = ["#E0705B", "#7FA6EE", "#3DB688", "#E3A64B", "#A48BE0", "#8A9099"]
+
+[theme.sidebar]
+backgroundColor = "#17181C"
+secondaryBackgroundColor = "#1F2125"
+borderColor = "#26292E"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
