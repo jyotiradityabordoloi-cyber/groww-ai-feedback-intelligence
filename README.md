@@ -110,6 +110,11 @@ The UI labels the three stages distinctly: report *generated* → *approved* →
 
 ## 12. Run
 
+The interface is a dark analytics dashboard with a persistent left sidebar: Overview, Review
+Intelligence, AI Insights, Reports, Approval Center, Run History and Configuration. Page modules live in
+`views/`, reusable components (KPI cards, status pills, theme cards, timeline, review table, charts) in
+`ui/`, and the colour tokens in `.streamlit/config.toml` plus `ui/theme.py`.
+
 ```bash
 streamlit run app.py
 python cli.py analyze --source google_play          # headless analysis (no approval/execution in CLI)
@@ -121,7 +126,8 @@ python cli.py status --live
 ## 13. Tests
 
 ```bash
-python -m pytest        # 73 tests, ~35 s; Notion/Gmail mocked; one test spawns the MCP server
+python -m pytest        # 92 tests, ~65 s; Notion/Gmail mocked; one test spawns the MCP server;
+                        # tests/test_ui_pages.py renders every page with Streamlit AppTest
 ```
 
 Coverage of every required scenario: [docs/evaluation.md](docs/evaluation.md).
@@ -131,9 +137,15 @@ Coverage of every required scenario: [docs/evaluation.md](docs/evaluation.md).
 Real output from live reviews, written with Groq (`openai/gpt-oss-120b`):
 [docs/sample_outputs.md](docs/sample_outputs.md).
 
-| Overview | Review intelligence | Approval center |
-|---|---|---|
-| ![overview](docs/screenshots/overview.jpg) | ![reviews](docs/screenshots/review_intelligence.jpg) | ![approval](docs/screenshots/approval_center.jpg) |
+| Overview | Review Intelligence |
+|---|---|
+| ![overview](docs/screenshots/overview.jpg) | ![reviews](docs/screenshots/review_intelligence.jpg) |
+| **AI Insights** | **Reports** |
+| ![insights](docs/screenshots/ai_insights.jpg) | ![reports](docs/screenshots/reports.jpg) |
+| **Approval Center** | **Run History** |
+| ![approval](docs/screenshots/approval_center.jpg) | ![history](docs/screenshots/run_history.jpg) |
+| **Configuration** | |
+| ![configuration](docs/screenshots/configuration.jpg) | |
 
 Notion entry and Gmail draft screenshots: pending (need credentials, see checklist).
 
