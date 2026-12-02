@@ -1,0 +1,9 @@
+// Cloudflare Workers: serve the static landing page in site/ (no build step, no server code).
+// The name must match the Worker created in the Cloudflare dashboard.
+{
+  "name": "groww-ai-feedback-intelligence",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site"
+  }
+}
