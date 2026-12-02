@@ -74,12 +74,23 @@ export default function (root, opts, lib) {
     steps.forEach(s => s.classList.remove('is-on'));
     k = -1;
   };
-  const sync = () => { const f = fits(); if (f) go(); else rest(); root.classList.toggle('is-static', !f && wide()); };
+  // a step can be opened by click or Enter/Space too: scroll to the middle of that step's run
+  const pick = i => {
+    const span = Math.max(1, root.offsetHeight - innerHeight);
+    const top = scrollY + root.getBoundingClientRect().top + span * (i + 0.5) / steps.length;
+    scrollTo({ top, behavior: lib.reduced() ? 'auto' : 'smooth' });
+  };
+  const onClick = e => { if (!live) return; const i = steps.indexOf(e.target.closest('.mo-pc__step')); if (i >= 0 && i !== k) pick(i); };
+  const onKey = e => { if (!live || (e.key !== 'Enter' && e.key !== ' ')) return; const i = steps.indexOf(e.target.closest('.mo-pc__step')); if (i >= 0) { e.preventDefault(); pick(i); } };
+  root.addEventListener('click', onClick);
+  root.addEventListener('keydown', onKey);
+  const tabbable = on => steps.forEach(s => { if (on) { s.tabIndex = 0; s.setAttribute('role', 'button'); } else { s.removeAttribute('tabindex'); s.removeAttribute('role'); } });
+  const sync = () => { const f = fits(); if (f) go(); else rest(); tabbable(f); root.classList.toggle('is-static', !f && wide()); };
   sync();
   let t = 0;
   const onResize = () => { clearTimeout(t); t = setTimeout(sync, 120); };
   addEventListener('resize', onResize);
   const rq = matchMedia('(prefers-reduced-motion: reduce)');
   rq.addEventListener('change', sync);   // a preference changed after load: go static (or live) at once
-  return { destroy() { removeEventListener('resize', onResize); rq.removeEventListener('change', sync); rest(); root.classList.remove('is-static'); } };
+  return { destroy() { removeEventListener('resize', onResize); rq.removeEventListener('change', sync); root.removeEventListener('click', onClick); root.removeEventListener('keydown', onKey); tabbable(false); rest(); root.classList.remove('is-static'); } };
 }

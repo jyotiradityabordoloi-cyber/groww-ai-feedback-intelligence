@@ -101,6 +101,10 @@
   @media (min-width: 1024px) and (max-width: 1279px) { main #workflow.is-live > .mo-pc__grid { flex: none; height: 100svh; } }
   /* the chapters below 1024 (not pinned there) stay inside one screen */
   @media (max-width: 1023px) { #workflow:not(.is-live) .mo-pc__visual > img { max-height: 18svh; } }
+  /* the pinned steps open on click too: a closed step reads as clickable */
+  #workflow.is-live .mo-pc__step:not(.is-on) { cursor: pointer; }
+  #workflow.is-live .mo-pc__step:not(.is-on):hover h3 { color: var(--ink); }
+  #workflow.is-live .mo-pc__step:focus-visible { outline: 2px solid var(--accent, #0f8f72); outline-offset: 6px; border-radius: 4px; }
   @media (max-width: 639px) { #workflow:not(.is-live) .mo-pc__visual > img { max-height: 17svh; } main > #workflow:not(.is-live) { min-height: calc(2 * 100lvh); } main > #workflow:not(.is-live) > .mo-pc__grid { align-content: stretch; align-items: stretch; grid-template-rows: minmax(0, 1fr); } #workflow:not(.is-live) .mo-pc__visuals { display: none; } #workflow:not(.is-live) .mo-pc__text { display: flex; flex-direction: column; } #workflow:not(.is-live) .mo-pc__steps { flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-content: space-between; padding-top: var(--s-7); } #safeguards .panel { --p-h: 104px; } #safeguards .card:has(.dg) .panel { --p-h: 200px; } .footer__intro { display: none; } #contact .closing__links .grid { row-gap: var(--s-3); } }
   /* a phone's closed bar: the logo and the menu; the button waits in the sheet */
   /* the hero window below 1280: no sidebar, three rows, so nothing is cut mid-word */
