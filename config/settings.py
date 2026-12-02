@@ -79,6 +79,8 @@ class Settings:
     # App
     app_env: str = "development"
     log_level: str = "INFO"
+    # Public read-only showcase: a bundled run is shown; analyses, edits, approvals and writes are off
+    demo_mode: bool = False
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -89,6 +91,7 @@ class Settings:
             # Resolve relative SQLite paths against the project root, not the CWD.
             db_url = f"sqlite:///{(PROJECT_ROOT / db_url[len('sqlite:///./'):]).as_posix()}"
         sources = os.getenv("OFFICIAL_SOURCES_FILE", "").strip()
+        demo = os.getenv("DEMO_MODE", "").strip().lower() in {"1", "true", "yes", "on"}
         return cls(
             groq_api_key=os.getenv("GROQ_API_KEY", "").strip(),
             groq_model=os.getenv("GROQ_MODEL", "").strip() or "openai/gpt-oss-120b",
@@ -106,8 +109,9 @@ class Settings:
             clustering_method=os.getenv("CLUSTERING_METHOD", "").strip() or "kmeans",
             theme_ranking=os.getenv("THEME_RANKING", "").strip() or "priority",
             min_fee_evidence=_int("MIN_FEE_EVIDENCE", 3),
-            notion_api_key=os.getenv("NOTION_API_KEY", "").strip(),
-            notion_database_id=os.getenv("NOTION_DATABASE_ID", "").strip(),
+            # the showcase never holds Notion credentials, even if they were set by mistake
+            notion_api_key="" if demo else os.getenv("NOTION_API_KEY", "").strip(),
+            notion_database_id="" if demo else os.getenv("NOTION_DATABASE_ID", "").strip(),
             gmail_credentials_file=_path("GMAIL_CREDENTIALS_FILE", "credentials.json"),
             gmail_token_file=_path("GMAIL_TOKEN_FILE", "token.json"),
             gmail_default_recipient=os.getenv("GMAIL_DEFAULT_RECIPIENT", "").strip(),
@@ -117,6 +121,7 @@ class Settings:
             official_sources_file=_path("OFFICIAL_SOURCES_FILE", sources) if sources else None,
             app_env=os.getenv("APP_ENV", "").strip() or "development",
             log_level=os.getenv("LOG_LEVEL", "").strip() or "INFO",
+            demo_mode=demo,
         )
 
     # ------------------------------------------------------------------ checks
@@ -185,7 +190,7 @@ def _write_gmail_token_from_env(settings: Settings) -> None:
     GMAIL_TOKEN_JSON secret: the contents of a token.json made locally with `--authorize`. It is written to
     the token file once, so every existing check (`gmail_token_file.exists()`, refresh) works unchanged."""
     raw = os.getenv("GMAIL_TOKEN_JSON", "").strip()
-    if not raw or settings.gmail_token_file.exists():
+    if not raw or settings.demo_mode or settings.gmail_token_file.exists():
         return
     import json
 

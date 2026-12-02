@@ -201,7 +201,7 @@ def render() -> None:
                 bullets = st.text_area("Fee explanation bullets (one per line, max 6)",
                                        "\n".join(np_["explanation_bullets"]), height=180, disabled=not fee_ok,
                                        help="Every amount must appear in the official source text, or approval is refused.")
-                if st.form_submit_button("Save as new version", type="primary"):
+                if st.form_submit_button("Save as new version", type="primary", disabled=ctx.settings.demo_mode):
                     try:
                         kw = {"pulse_text": pulse_text, "recipient": to}
                         if fee_ok:
@@ -217,11 +217,17 @@ def render() -> None:
         notion_s, gmail_s = status["notion"].get("status"), status["gmail"].get("status")
         failed = [a for a, s in ((C.ACTION_NOTION, notion_s), (C.ACTION_GMAIL, gmail_s)) if s != C.ACTION_SUCCEEDED]
         b1, b2, _ = st.columns([2, 1, 2])
+        demo = ctx.settings.demo_mode
+        if demo:
+            banner("Approval is turned off in this showcase",
+                   "In the full app, approving creates one Notion entry and one unsent Gmail draft from exactly "
+                   "this content.", tone="blue")
+            st.write("")
         if latest["status"] == C.APPROVAL_PENDING:
-            if b1.button("Approve and execute…", type="primary", disabled=bool(blocking), key="ap_approve",
+            if b1.button("Approve and execute…", type="primary", disabled=bool(blocking) or demo, key="ap_approve",
                          width="stretch"):
                 _confirm_dialog(rid, latest["version"], latest["content_hash"], email, retry_only=False)
-            if b2.button("Reject…", key="ap_reject", width="stretch"):
+            if b2.button("Reject…", key="ap_reject", width="stretch", disabled=demo):
                 _reject_dialog(rid, latest["version"])
         elif latest["status"] == C.APPROVAL_APPROVED:
             if failed:

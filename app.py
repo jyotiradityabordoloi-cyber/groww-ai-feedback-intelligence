@@ -52,6 +52,9 @@ def _sidebar(ctx, current_title: str) -> None:
         html_block('<div class="gfi-brand"><div class="mark"></div><div>'
                    '<div class="name">Groww<br>Feedback Intelligence</div>'
                    '<div class="ws">AI Product Feedback Insights</div></div></div>')
+        if ctx.settings.demo_mode:
+            html_block('<div class="gfi-subtle" style="margin-top:10px">Showcase: a real run on 1,000 Google Play '
+                       'reviews. Read-only; nothing is sent to Notion or Gmail.</div>')
         st.write("")
         rid = current_run_id(ctx)
         pending = bool(rid) and run_status(ctx, rid)["approval_status"] == "pending"

@@ -81,7 +81,10 @@ def _new_analysis_dialog() -> None:
     if source == "Upload CSV":
         upload = st.file_uploader("Reviews CSV — columns review_text, review_date, rating (review_id recommended)",
                                   type=["csv"], key="na_upload")
-    if st.button("Run analysis", type="primary", key="na_run"):
+    if s.demo_mode:
+        st.info("Running new analyses is turned off in this showcase. It shows a real run on 1,000 Google Play "
+                "reviews; the full app collects fresh reviews and repeats every step.")
+    if st.button("Run analysis", type="primary", key="na_run", disabled=s.demo_mode):
         # Imported here: the workflow pulls in LangGraph and the ML stack (~10 s on first import).
         from src.generation.groq_client import get_llm
         from src.workflow.graph import run_analysis

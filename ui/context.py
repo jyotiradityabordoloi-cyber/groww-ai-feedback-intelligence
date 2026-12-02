@@ -24,8 +24,12 @@ class Ctx:
 
 
 @st.cache_resource(show_spinner=False)
-def _services(database_url: str, data_dir: str) -> tuple[RunRepository, AuditLogger, ApprovalManager]:
+def _services(database_url: str, data_dir: str, demo_mode: bool = False) -> tuple[RunRepository, AuditLogger, ApprovalManager]:
     init_db(database_url)
+    if demo_mode:  # the hosted showcase starts empty: show the bundled real run
+        from src.database.showcase import load_showcase_if_empty
+
+        load_showcase_if_empty(database_url)
     repo = RunRepository(database_url)
     from pathlib import Path
 
@@ -35,7 +39,7 @@ def _services(database_url: str, data_dir: str) -> tuple[RunRepository, AuditLog
 
 def get_ctx() -> Ctx:
     s = get_settings()
-    repo, audit, approvals = _services(s.database_url, str(s.data_dir))
+    repo, audit, approvals = _services(s.database_url, str(s.data_dir), s.demo_mode)
     return Ctx(s, repo, audit, approvals)
 
 
