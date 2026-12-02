@@ -189,11 +189,13 @@ def make_nodes(deps: WorkflowDeps) -> dict[str, Callable[[FeedbackState], dict]]
         reviews = state["cleaned_reviews"]
         coverage = ""
         if reviews:
+            # One plain line for readers: the actual review dates and how many were analysed.
+            from datetime import date
+
             dates = sorted(r["review_date"] for r in reviews)
-            coverage = f"Reviews analysed: {len(reviews)}, dated {dates[0]} – {dates[-1]}"
-            if (state.get("collection") or {}).get("stopped_because") == "max_reviews_reached":
-                coverage += " (newest reviews only; collection cap reached)"
-            coverage += "."
+            a, b = date.fromisoformat(dates[0][:10]), date.fromisoformat(dates[-1][:10])
+            first = f"{a.day} {a.strftime('%b')}" + ("" if a.year == b.year else f" {a.year}")
+            coverage = f"Reporting period: {first} – {b.day} {b.strftime('%b %Y')} · {len(reviews):,} reviews"
         pulse = generate_pulse(state.get("top_themes") or [], state.get("quotes") or [], state["start_date"],
                                state["end_date"], len(reviews), deps.llm, coverage)
         explainer = generate_fee_explainer(state.get("fee_issue") or {}, state.get("source_validation"),

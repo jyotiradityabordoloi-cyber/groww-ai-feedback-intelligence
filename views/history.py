@@ -9,6 +9,12 @@ import streamlit as st
 from ui import nav
 from ui.components import doc_html, esc, html_block, kpi_card, kpi_row, page_header, pill, section_header
 from ui.context import get_ctx
+from views._common import SOURCE_LABEL, run_label
+
+
+def _when(run_id: str) -> str:
+    """Run label without the 'Analysis · ' prefix, for tables and pickers."""
+    return run_label(run_id).removeprefix("Analysis · ")
 
 
 def _summary(ctx, run_id: str) -> dict:
@@ -23,14 +29,14 @@ def _summary(ctx, run_id: str) -> dict:
         "top": [t["name"] for t in s.get("top_themes") or []],
         "fee": fee.get("fee_name") if fee.get("status") == "identified" else "Insufficient evidence",
         "fee_evidence": fee.get("evidence_count", 0),
-        "pulse_gen": (s.get("weekly_pulse") or {}).get("generator"),
         "validation": (s.get("validation_results") or {}).get("passed"),
     }
 
 
 def render() -> None:
     ctx = get_ctx()
-    page_header("Run history", "Every analysis run, its approval decision and external action results.")
+    page_header("Run History", "Past analyses, their approval decision and what was created.",
+                icon_name="history")
     runs = ctx.repo.list_runs(limit=200)
     if not runs:
         html_block('<div class="gfi-empty"><div class="t">No runs yet</div>'
@@ -39,17 +45,18 @@ def render() -> None:
             nav.go("reviews", open_collect=True)
         return
 
+    # run_id and created stay in the frame for selection and filtering but are not shown as columns.
     df = pd.DataFrame([{
-        "created": (r["created_at"] or "")[:16].replace("T", " "), "run_id": r["run_id"],
-        "approval": r["approval_status"], "notion": r["notion"].get("status", "not_started"),
-        "gmail draft": r["gmail"].get("status", "not_started"), "notion url": r["notion"].get("external_url"),
-        "analysed": r["analyzed_reviews"], "fee issue": r["fee_issue_status"], "status": r["status"],
-        "source": r["source"], "top themes": ", ".join(r["top_themes"]),
+        "run_id": r["run_id"], "created": (r["created_at"] or "")[:16].replace("T", " "),
+        "analysis": _when(r["run_id"]), "source": SOURCE_LABEL.get(r["source"], r["source"]),
+        "reviews": r["analyzed_reviews"], "top themes": ", ".join(r["top_themes"]),
+        "approval": "failed run" if r["status"] == "failed" else r["approval_status"],
+        "notion url": r["notion"].get("external_url"),
     } for r in runs])
 
     # --------------------------------------------------------------- filters
     f1, f2, f3 = st.columns([3, 2, 2])
-    q = f1.text_input("Search run ID or theme", key="rh_q")
+    q = f1.text_input("Search themes", key="rh_q")
     appr = f2.multiselect("Approval status", sorted(df["approval"].unique()), key="rh_appr", placeholder="All")
     created = pd.to_datetime(df["created"]).dt.date
     dmin, dmax = created.min(), created.max()
@@ -68,8 +75,10 @@ def render() -> None:
     st.caption(f"Showing **{len(view)}** of {len(df)} runs · select a row for details")
     event = st.dataframe(view, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
                          key="rh_table", height=min(420, 38 * (len(view) + 1) + 4),
-                         column_config={"notion url": st.column_config.LinkColumn("Notion page", display_text="Open"),
-                                        "run_id": st.column_config.TextColumn("Run ID")})
+                         column_order=["analysis", "source", "reviews", "top themes", "approval", "notion url"],
+                         column_config={"analysis": "Analysis", "source": "Source", "reviews": "Reviews",
+                                        "top themes": "Top themes", "approval": "Approval",
+                                        "notion url": st.column_config.LinkColumn("Notion page", display_text="Open")})
     rows = event.selection.rows if event and event.selection else []
 
     # ----------------------------------------------------------- run detail
@@ -77,34 +86,34 @@ def render() -> None:
         rid = view.iloc[rows[0]]["run_id"]
         sm = _summary(ctx, rid)
         s = sm["state"]
-        section_header(f"Run {rid}")
+        section_header(run_label(rid))
         top_row = st.columns([4, 1], vertical_alignment="center")
         with top_row[0]:
             r = next(x for x in runs if x["run_id"] == rid)
-            html_block('<div class="gfi-flow">' + pill(r["status"]) + '<span class="gfi-subtle">approval</span>'
+            html_block('<div class="gfi-flow"><span class="gfi-subtle">Approval</span>'
                        + pill(r["approval_status"]) + '<span class="gfi-subtle">Notion</span>'
                        + pill(r["notion"].get("status") or "not_started") + '<span class="gfi-subtle">Gmail draft</span>'
                        + pill(r["gmail"].get("status") or "not_started") + "</div>")
         with top_row[1]:
             if st.button("Open this run", type="primary", key="rh_open", width="stretch"):
                 nav.go("overview", run_id=rid)
-        kpi_row([kpi_card("Reviews analysed", f"{sm['analysed']:,}"),
-                 kpi_card("Positive", f"{sm['positive_pct']}%"), kpi_card("Negative", f"{sm['negative_pct']}%"),
-                 kpi_card("Fee evidence", sm["fee_evidence"], esc(sm["fee"]))])
+        kpi_row([kpi_card("Reviews analysed", f"{sm['analysed']:,}", tone="blue", icon_name="forum"),
+                 kpi_card("Positive", f"{sm['positive_pct']}%", tone="green", icon_name="sentiment_satisfied"), kpi_card("Negative", f"{sm['negative_pct']}%", tone="red", icon_name="sentiment_dissatisfied"),
+                 kpi_card("Fee evidence", sm["fee_evidence"], esc(sm["fee"]), icon_name="stacks")])
         with st.expander("Weekly pulse from this run"):
             html_block(doc_html((s.get("weekly_pulse") or {}).get("text", "Not generated.")))
         with st.expander("Fee explanation from this run"):
             html_block(doc_html((s.get("fee_explanation") or {}).get("text", "Not generated.")))
 
     # ----------------------------------------------------------- comparison
-    section_header("Compare runs", "Side-by-side metrics and themes for two runs.")
+    section_header("Compare runs", "Side-by-side numbers and themes for two analyses.")
     if len(df) < 2:
         st.caption("At least two runs are needed to compare.")
         return
     ids = df["run_id"].tolist()
     c1, c2 = st.columns(2)
-    a = c1.selectbox("Run A", ids, index=1, key="rh_cmp_a")
-    b = c2.selectbox("Run B", ids, index=0, key="rh_cmp_b")
+    a = c1.selectbox("Run A", ids, index=1, key="rh_cmp_a", format_func=_when)
+    b = c2.selectbox("Run B", ids, index=0, key="rh_cmp_b", format_func=_when)
     if a == b:
         st.caption("Choose two different runs.")
         return
@@ -115,11 +124,10 @@ def render() -> None:
         ("Negative %", sa["negative_pct"], sb["negative_pct"]),
         ("Themes found", len(sa["themes"]), len(sb["themes"])),
         ("Fee issue", sa["fee"], sb["fee"]),
-        ("Fee evidence (reviews)", sa["fee_evidence"], sb["fee_evidence"]),
-        ("Pulse generator", sa["pulse_gen"], sb["pulse_gen"]),
-        ("Validation", "passed" if sa["validation"] else "failed", "passed" if sb["validation"] else "failed"),
+        ("Reviews showing fee confusion", sa["fee_evidence"], sb["fee_evidence"]),
+        ("Quality checks", "passed" if sa["validation"] else "failed", "passed" if sb["validation"] else "failed"),
     ]
-    st.dataframe(pd.DataFrame(rows_cmp, columns=["Metric", f"A · {a}", f"B · {b}"]).astype(str),
+    st.dataframe(pd.DataFrame(rows_cmp, columns=["Metric", f"A · {_when(a)}", f"B · {_when(b)}"]).astype(str),
                  hide_index=True, width="stretch")
     t1, t2 = st.columns(2, gap="medium")
     common = set(sa["themes"]) & set(sb["themes"])
@@ -130,4 +138,4 @@ def render() -> None:
                     f'<div class="gfi-list-item" style="font-size:0.88rem">{esc(n)} '
                     f'{pill("in both", "blue", dot=False) if n in common else ""}</div>' for n in sm["themes"])
                     or '<span class="gfi-subtle">No themes.</span>')
-    st.caption("Theme names are generated per run, so matching names are exact-text matches only.")
+    st.caption("Themes are named separately in each run, so only identical names are marked “in both”.")

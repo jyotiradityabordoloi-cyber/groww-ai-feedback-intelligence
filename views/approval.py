@@ -19,6 +19,7 @@ from ui.context import get_ctx, run_status, workflow_steps
 from views._common import need_run, run_eyebrow
 
 # Checks a reviewer can fix by editing; any other failed check blocks approval.
+ACTION_LABEL = {C.ACTION_NOTION: "Notion entry", C.ACTION_GMAIL: "Gmail draft"}
 EDITABLE_CHECKS = {"Pulse ≤ 250 words", "Fee explanation ≤ 6 bullets"}
 
 
@@ -48,7 +49,7 @@ def _structured_json(payload: dict) -> str:
 
 
 def _run_execution(ctx, run_id: str) -> None:
-    with st.spinner("Calling MCP tools: Notion entry, then Gmail draft…"):
+    with st.spinner("Creating the Notion entry, then the Gmail draft…"):
         try:
             out = ActionExecutor(ctx.settings, ctx.repo, ctx.approvals).execute(run_id)
         except ApprovalError as exc:
@@ -56,12 +57,13 @@ def _run_execution(ctx, run_id: str) -> None:
             return
     msgs = []
     for action, res in out["results"].items():
+        name = ACTION_LABEL.get(action, action)
         if res.get("skipped"):
-            msgs.append(f"{action}: already succeeded (not repeated)")
+            msgs.append(f"{name} already created (not repeated)")
         elif res.get("ok"):
-            msgs.append(f"{action}: succeeded")
+            msgs.append(f"{name} created")
         else:
-            msgs.append(f"{action}: failed — {res.get('error')}")
+            msgs.append(f"{name} failed — {res.get('error')}")
     st.session_state["exec_flash"] = ("green" if out["all_succeeded"] else "amber", " · ".join(msgs))
 
 
@@ -72,9 +74,10 @@ def _confirm_dialog(run_id: str, version: int, content_hash: str, email: dict, r
         st.markdown("This retries **only the actions that have not succeeded** for the already-approved version. "
                     "Succeeded actions are never repeated.")
     else:
-        st.markdown(f"You are approving **version {version}** of run `{run_id}`.")
+        st.markdown("You are approving exactly the content shown on the Approval Center page.")
     html_block(
-        f'<dl class="gfi-meta"><dt>Content hash</dt><dd class="gfi-mono">{esc(content_hash)}</dd>'
+        f'<dl class="gfi-meta"><dt>Content lock</dt><dd class="gfi-mono" title="{esc(content_hash)}">'
+        f'{esc(content_hash[:12])}…</dd>'
         f'<dt>Notion</dt><dd>1 new entry in “{esc(C.NOTION_DATABASE_NAME)}” (existing entries are never overwritten)</dd>'
         f'<dt>Gmail</dt><dd>1 <b>unsent draft</b> to {esc(email.get("to") or "no recipient")} — the app cannot send email</dd>'
         f'<dt>Subject</dt><dd>{esc(email.get("subject"))}</dd></dl>')
@@ -99,11 +102,11 @@ def _confirm_dialog(run_id: str, version: int, content_hash: str, email: dict, r
 @st.dialog("Reject this version")
 def _reject_dialog(run_id: str, version: int) -> None:
     ctx = get_ctx()
-    st.markdown(f"Rejecting **version {version}** records the decision; no external action will run for it.")
+    st.markdown("Rejecting records your decision; nothing is written to Notion or Gmail for this version.")
     reason = st.text_area("Reason (recorded in the audit log)", key="reject_reason")
     if st.button("Reject version", type="primary", key="dlg_reject"):
         ctx.approvals.reject(run_id, version, reason.strip())
-        st.session_state["exec_flash"] = ("amber", f"Version {version} rejected.")
+        st.session_state["exec_flash"] = ("amber", "Report rejected.")
         st.rerun()
 
 
@@ -111,10 +114,8 @@ def _action_card(name: str, row: dict, extra: str = "") -> str:
     status = row.get("status") or "not_started"
     parts = [f'<div class="gfi-row between"><span class="gfi-theme-name">{esc(name)}</span>{pill(status)}</div>']
     meta = []
-    if row:
+    if (row.get("attempts") or 0) > 1:
         meta.append(f"<dt>Attempts</dt><dd>{esc(row.get('attempts'))}</dd>")
-    if row.get("external_id"):
-        meta.append(f"<dt>ID</dt><dd class='gfi-mono'>{esc(row['external_id'])}</dd>")
     if row.get("external_url"):
         meta.append(f"<dt>Link</dt><dd><a href='{esc(row['external_url'])}' target='_blank' rel='noopener'>Open</a></dd>")
     if row.get("last_error"):
@@ -129,7 +130,7 @@ def _action_card(name: str, row: dict, extra: str = "") -> str:
 def render() -> None:
     ctx = get_ctx()
     page_header("Approval Center", "Review the exact content that would be written. Nothing leaves this app "
-                                   "until you approve it.")
+                                   "until you approve it.", icon_name="verified_user")
     state = need_run(ctx)
     if not state:
         return
@@ -149,12 +150,13 @@ def render() -> None:
 
     content = latest["content"]
     np_, email = content["notion_payload"], content["email"]
+    # Version only matters once the content has been edited; the content hash lives in the confirm dialog.
     html_block('<div class="gfi-flow">'
-               + pill(f"Version {latest['version']}", "gray", dot=False)
                + pill(latest["status"])
+               + (pill(f"Edited · version {latest['version']}", "gray", dot=False) if latest["version"] > 1 else "")
                + f'<span class="gfi-subtle">Notion</span>{pill(status["notion"].get("status") or "not_started")}'
                + f'<span class="gfi-subtle">Gmail draft</span>{pill(status["gmail"].get("status") or "not_started")}'
-               + f'<span class="gfi-subtle gfi-mono">hash {esc(latest["content_hash"][:12])}…</span></div>')
+               + "</div>")
 
     val = state.get("validation_results") or {}
     blocking = [c for c in val.get("checks", []) if not c["passed"] and c["name"] not in EDITABLE_CHECKS]
@@ -168,18 +170,17 @@ def render() -> None:
     with main:
         n_col, g_col = st.columns(2, gap="small")
         with n_col:
-            section_header("Notion entry", f"New page in “{esc(C.NOTION_DATABASE_NAME)}” · "
-                           + ("configured" if ctx.settings.notion_configured else "<b>not configured</b>"))
+            section_header("Notion entry", f"New page in “{esc(C.NOTION_DATABASE_NAME)}”"
+                           + ("" if ctx.settings.notion_configured else " · <b>Notion is not connected</b>"))
             with st.container(border=True, height=600, key="card_ap_notion"):
                 html_block(f'<dl class="gfi-meta"><dt>Title</dt><dd>Weekly Product Pulse — {esc(np_["date"])}</dd>'
-                           f'<dt>Run ID</dt><dd class="gfi-mono">{esc(np_["run_id"])}</dd>'
                            f'<dt>Reviews</dt><dd>{esc(np_["reviews_analyzed"])}</dd>'
                            f'<dt>Top themes</dt><dd>{esc(", ".join(np_["top_themes"]))}</dd></dl>'
                            + _notion_preview_html(np_))
             with st.expander("Structured payload (JSON)"):
                 st.code(_structured_json(np_), language="json")
         with g_col:
-            section_header("Gmail draft", "Created as an <b>unsent draft</b>. The app has no send capability.")
+            section_header("Gmail draft", "The app cannot send email; you send it from Gmail.")
             with st.container(border=True, height=600, key="card_ap_gmail"):
                 html_block(f'<dl class="gfi-meta"><dt>To</dt><dd>{esc(email["to"] or "No recipient (draft only)")}</dd>'
                            f'<dt>Subject</dt><dd>{esc(email["subject"])}</dd>'
@@ -187,8 +188,7 @@ def render() -> None:
                            + doc_html(email["body"], "margin-top:0.8rem"))
 
         # ------------------------------------------------------------ edit
-        with st.expander("Edit content before approval — saving creates a new version",
-                         expanded=False):
+        with st.expander("Edit before approving", expanded=False):
             if latest["status"] == C.APPROVAL_APPROVED:
                 banner("Editing invalidates the current approval",
                        "A new version is created and must be approved again.", tone="amber")
@@ -225,11 +225,11 @@ def render() -> None:
                 _reject_dialog(rid, latest["version"])
         elif latest["status"] == C.APPROVAL_APPROVED:
             if failed:
-                if b1.button(f"Retry: {', '.join(failed)}…", type="primary", key="ap_retry", width="stretch"):
+                if b1.button(f"Retry: {', '.join(ACTION_LABEL.get(a, a) for a in failed)}…", type="primary",
+                             key="ap_retry", width="stretch"):
                     _confirm_dialog(rid, latest["version"], latest["content_hash"], email, retry_only=True)
             else:
-                banner("Both actions succeeded", "Retrying is not offered: it would not create anything new.",
-                       tone="green")
+                banner("Notion entry and Gmail draft created", tone="green")
         elif latest["status"] == C.APPROVAL_REJECTED:
             banner("This version was rejected", esc(latest.get("note") or "No reason given.") +
                    " No external actions will run for it.", tone="red")
@@ -240,9 +240,9 @@ def render() -> None:
             timeline(workflow_steps(state, status))
         section_header("External actions")
         html_block(_action_card("Notion entry", status["notion"]))
-        html_block(_action_card("Gmail draft", status["gmail"], "Drafts are never sent." if gmail_s else ""))
+        html_block(_action_card("Gmail draft", status["gmail"]))
 
-    with st.expander("Execution log"):
+    with st.expander("Activity log"):
         ev = pd.DataFrame(status["events"])
         st.dataframe(ev, width="stretch", hide_index=True) if not ev.empty else st.caption("No events.")
     with st.expander("Approval history"):

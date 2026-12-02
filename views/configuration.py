@@ -36,7 +36,8 @@ def render() -> None:
     s = ctx.settings
     head, act = st.columns([4, 1], vertical_alignment="bottom")
     with head:
-        page_header("Configuration", "Read from .env. Secrets are masked and never shown in full.")
+        page_header("Configuration", "Read from .env. Secrets are masked and never shown in full.",
+                    icon_name="settings")
     with act:
         live = st.button("Check connections", key="cfg_live", width="stretch",
                          help="Read-only calls: lists Groq models, reads the Notion database, refreshes the Gmail token.")
@@ -49,6 +50,23 @@ def render() -> None:
     for e in problems["errors"]:
         banner("Configuration error", esc(e), tone="red")
 
+    # ----------------------------------------------------- help & tutorial
+    from ui import onboarding
+
+    tut = onboarding.status(ctx)
+    with st.container(border=True, key="card_cfg_help"):
+        h1, h2 = st.columns([4, 1], vertical_alignment="center")
+        with h1:
+            state_txt = {"completed": pill("Completed", "green"), "skipped": pill("Skipped", "gray")}.get(
+                tut, pill("Not started", "amber"))
+            html_block(f'<div class="gfi-row between"><span class="gfi-theme-name">Help & tutorial</span>{state_txt}'
+                       '</div><div class="gfi-muted" style="font-size:0.88rem;margin-top:4px">A three-step tour of '
+                       'collecting reviews, exploring insights and approving reports. It only appears automatically '
+                       'on first use.</div>')
+        with h2:
+            st.button("Replay tutorial", key="cfg_replay", type="primary", icon=":material/play_circle:",
+                      on_click=onboarding.replay, width="stretch")
+
     g, n = info["groq"], info["notion"]
     gm = info["gmail"]
     c1, c2 = st.columns(2, gap="medium")
@@ -57,7 +75,7 @@ def render() -> None:
             ("API key", f'<span class="gfi-mono">{mask(s.groq_api_key)}</span>'),
             ("Model", f'<span class="gfi-mono">{esc(s.groq_model)}</span>'),
             ("Retries", esc(s.groq_max_retries)), ("Temperature", esc(s.groq_temperature)),
-        ], esc(g.get("detail")) or "Without a key, labelled deterministic generators are used."))
+        ], esc(g.get("detail")) or "Without a key, reports are written with the built-in template."))
         html_block(_card("Notion", _status(n), [
             ("API key", f'<span class="gfi-mono">{mask(s.notion_api_key)}</span>'),
             ("Database", f'<span class="gfi-mono">{mask(s.notion_database_id)}</span>'),
@@ -92,7 +110,7 @@ def render() -> None:
             ("Tool", '<span class="gfi-mono">append_weekly_pulse_to_notion</span>'),
             ("Tool", '<span class="gfi-mono">create_gmail_draft</span>'),
             ("Send email", "No tool exists"),
-        ], "Each tool re-checks the approval record and content hash itself."))
+        ], "Each action re-checks your approval before it writes anything."))
 
     for w in problems["warnings"]:
         st.caption(f"Note: {w}")

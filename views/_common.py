@@ -26,8 +26,24 @@ def need_run(ctx: Ctx, cta: bool = True) -> dict | None:
     return state
 
 
+SOURCE_LABEL = {"google_play": "Google Play", "csv_upload": "CSV upload"}
+
+
+def run_label(run_id: str) -> str:
+    """'run_20261201_202554_e1c1c7' -> 'Analysis · 1 Dec 2026, 20:25 UTC'."""
+    try:
+        _, d, t, _ = run_id.split("_", 3)
+        from datetime import datetime
+
+        dt = datetime.strptime(d + t, "%Y%m%d%H%M%S")
+        return f"Analysis · {dt.day} {dt.strftime('%b %Y, %H:%M')} UTC"
+    except (ValueError, AttributeError):
+        return f"Analysis {run_id}"
+
+
 def run_eyebrow(state: dict) -> str:
-    return f"Run {state['run_id']} · {state.get('source', '').replace('_', ' ')}"
+    """Readable run line for page headers; the raw run ID stays out of the UI copy."""
+    return f"{run_label(state['run_id'])} · {SOURCE_LABEL.get(state.get('source'), state.get('source', ''))}"
 
 
 def data_range(state: dict) -> tuple[str, str] | None:

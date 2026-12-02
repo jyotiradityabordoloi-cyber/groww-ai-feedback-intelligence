@@ -100,15 +100,24 @@ def _llm_content(llm: JSONLLM, top, period: str, total: int, summary_words: int)
     return data
 
 
+def _short_date(iso: str) -> str:
+    """'2026-11-21' -> '21 Nov' (falls back to the raw value)."""
+    try:
+        from datetime import date
+
+        d = date.fromisoformat(str(iso)[:10])
+        return f"{d.day} {d.strftime('%b')}"
+    except ValueError:
+        return str(iso)
+
+
 def render_pulse(
     content: dict[str, Any], top: list[dict[str, Any]], quotes: list[dict[str, Any]], start: str, end: str,
     coverage: str = "",
 ) -> str:
     by_id = {t["theme_id"]: t for t in top}
     summaries = {s["theme_id"]: s["summary"] for s in content["theme_summaries"]}
-    lines = ["WEEKLY PRODUCT PULSE", "", f"Reporting Period: {start} – {end}"]
-    if coverage:
-        lines.append(coverage)
+    lines = ["WEEKLY PRODUCT PULSE", "", coverage or f"Reporting period: {start} – {end}"]
     lines += ["", "1. Summary of Top Themes"]
     for t in top:
         summary = summaries.get(t["theme_id"], "")
@@ -116,13 +125,13 @@ def render_pulse(
     lines += ["", "2. Supporting Customer Quotes"]
     if quotes:
         for q in quotes:
-            lines.append(f"- \"{q['quote']}\" (★{q['rating']}, {q['review_date']}, ID {q['review_id']})")
+            lines.append(f"- \"{q['quote']}\" (★{q['rating']}, {_short_date(q['review_date'])})")
     else:
         lines.append("- Insufficient eligible verbatim quotes in this period.")
     obs = content["key_observation"]
     lines += ["", "3. Key Observation", f"- Main pain point: {obs['main_pain_point']}",
               f"- Emerging trend: {obs['emerging_trend']}", "",
-              "4. Recommended Product Actions (suggestions, linked to themes)"]
+              "4. Recommended Product Actions"]
     for r in content["recommendations"]:
         name = by_id.get(r["theme_id"], {}).get("name", "")
         lines.append(f"- [{name}] {r['action']}")
@@ -139,7 +148,8 @@ def generate_pulse(
     coverage: str = "",
 ) -> dict[str, Any]:
     if not top:
-        text = (f"WEEKLY PRODUCT PULSE\n\nReporting Period: {start} – {end}\n{coverage}\n\n"
+        header = coverage or f"Reporting period: {start} – {end}"
+        text = (f"WEEKLY PRODUCT PULSE\n\n{header}\n\n"
                 "Insufficient evidence: no themes could be established from the reviews in this period.")
         return {"status": C.INSUFFICIENT_EVIDENCE, "text": text, "word_count": word_count(text),
                 "generator": "none", "content": None, "recommendation_evidence": []}

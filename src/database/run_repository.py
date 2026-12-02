@@ -15,6 +15,7 @@ from src.database.models import (
     ReviewRecord,
     Run,
     ThemeRecord,
+    UserSetting,
 )
 
 
@@ -266,6 +267,24 @@ class RunRepository:
         with session_scope(self.database_url) as s:
             rows = s.execute(select(IntegrationAction).where(IntegrationAction.run_id == run_id)).scalars()
             return {r.action_type: _action_dict(r) for r in rows}
+
+    # --------------------------------------------------------- user settings
+    def get_setting(self, user_id: str, key: str) -> str | None:
+        with session_scope(self.database_url) as s:
+            row = s.execute(
+                select(UserSetting).where(UserSetting.user_id == user_id, UserSetting.key == key)
+            ).scalars().first()
+            return row.value if row else None
+
+    def set_setting(self, user_id: str, key: str, value: str) -> None:
+        with session_scope(self.database_url) as s:
+            row = s.execute(
+                select(UserSetting).where(UserSetting.user_id == user_id, UserSetting.key == key)
+            ).scalars().first()
+            if row is None:
+                s.add(UserSetting(user_id=user_id, key=key, value=value))
+            else:
+                row.value = value
 
     # ----------------------------------------------------------------- audit
     def log_event(self, run_id: str, event: str, detail: dict | None = None) -> None:

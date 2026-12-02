@@ -21,3 +21,8 @@ __pycache__/
 venv/
 .pytest_cache/
 .streamlit/secrets.toml
+
+# Landing page: design-skill working files
+site/.taste-skill/
+site/shots/
+site/img/raw/

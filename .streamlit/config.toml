@@ -3,36 +3,36 @@
 
 [theme]
 base = "dark"
-primaryColor = "#E0705B"            # muted coral accent
-backgroundColor = "#141518"         # charcoal, not black
-secondaryBackgroundColor = "#1C1E22"
-textColor = "#E7E8EB"
-borderColor = "#2C2F35"
+primaryColor = "#1FC9A0"            # teal accent
+backgroundColor = "#0B1217"         # deep blue-charcoal
+secondaryBackgroundColor = "#111B21"
+textColor = "#E8EEF0"
+borderColor = "#1F2D36"
 showWidgetBorder = true
-linkColor = "#7FA6EE"
+linkColor = "#5AB7F0"
 linkUnderline = false
-baseRadius = "10px"
-buttonRadius = "8px"
+baseRadius = "6px"                  # sharp corners, as on the landing page
+buttonRadius = "999px"              # pill buttons
 baseFontSize = 15
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
-headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
-headingFontWeights = [650, 600, 600, 600, 600, 600]
-codeFont = "monospace"
+font = "Funnel Sans:https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400..600&display=swap, sans-serif"
+headingFont = "Funnel Display:https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400..700&display=swap, sans-serif"
+headingFontWeights = [500, 500, 500, 500, 500, 500]
+codeFont = "DM Mono:https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap, monospace"
 codeFontSize = "0.82rem"
-codeBackgroundColor = "#1F2226"
-dataframeBorderColor = "#2C2F35"
-dataframeHeaderBackgroundColor = "#1F2226"
-blueColor = "#7FA6EE"
-greenColor = "#3DB688"
-orangeColor = "#E3A64B"
-redColor = "#E5615A"
-yellowColor = "#E3A64B"
-chartCategoricalColors = ["#E0705B", "#7FA6EE", "#3DB688", "#E3A64B", "#A48BE0", "#8A9099"]
+codeBackgroundColor = "#16232B"
+dataframeBorderColor = "#1F2D36"
+dataframeHeaderBackgroundColor = "#16232B"
+blueColor = "#5AB7F0"
+greenColor = "#2FD08A"
+orangeColor = "#F2C14E"
+redColor = "#F26B5B"
+yellowColor = "#F2C14E"
+chartCategoricalColors = ["#1FC9A0", "#5AB7F0", "#2FD08A", "#F2C14E", "#7FD8C2", "#8794A0"]
 
 [theme.sidebar]
-backgroundColor = "#17181C"
-secondaryBackgroundColor = "#1F2125"
-borderColor = "#26292E"
+backgroundColor = "#0D161C"
+secondaryBackgroundColor = "#13202A"
+borderColor = "#1A2730"
 
 [client]
 toolbarMode = "minimal"
