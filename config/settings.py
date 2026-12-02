@@ -180,8 +180,26 @@ class Settings:
 _settings: Settings | None = None
 
 
+def _write_gmail_token_from_env(settings: Settings) -> None:
+    """On a host without a browser (e.g. Streamlit Community Cloud), the Gmail token can be given as the
+    GMAIL_TOKEN_JSON secret: the contents of a token.json made locally with `--authorize`. It is written to
+    the token file once, so every existing check (`gmail_token_file.exists()`, refresh) works unchanged."""
+    raw = os.getenv("GMAIL_TOKEN_JSON", "").strip()
+    if not raw or settings.gmail_token_file.exists():
+        return
+    import json
+
+    try:
+        json.loads(raw)
+    except ValueError as exc:
+        raise ValueError("GMAIL_TOKEN_JSON must be the JSON contents of token.json") from exc
+    settings.gmail_token_file.parent.mkdir(parents=True, exist_ok=True)
+    settings.gmail_token_file.write_text(raw, encoding="utf-8")
+
+
 def get_settings(refresh: bool = False) -> Settings:
     global _settings
     if _settings is None or refresh:
         _settings = Settings.from_env()
+        _write_gmail_token_from_env(_settings)
     return _settings

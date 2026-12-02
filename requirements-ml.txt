@@ -1,0 +1,5 @@
+# Optional: sentence-transformers embeddings (all-MiniLM-L6-v2). Pulls in PyTorch.
+# For a smaller CPU-only install, first run:
+#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+-r requirements.txt
+sentence-transformers==6.3.0

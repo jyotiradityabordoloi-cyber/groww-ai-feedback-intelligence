@@ -101,6 +101,10 @@
   @media (min-width: 1024px) and (max-width: 1279px) { main #workflow.is-live > .mo-pc__grid { flex: none; height: 100svh; } }
   /* the chapters below 1024 (not pinned there) stay inside one screen */
   @media (max-width: 1023px) { #workflow:not(.is-live) .mo-pc__visual > img { max-height: 18svh; } }
+  /* the pinned steps open on click too: a closed step reads as clickable */
+  #workflow.is-live .mo-pc__step:not(.is-on) { cursor: pointer; }
+  #workflow.is-live .mo-pc__step:not(.is-on):hover h3 { color: var(--ink); }
+  #workflow.is-live .mo-pc__step:focus-visible { outline: 2px solid var(--accent, #0f8f72); outline-offset: 6px; border-radius: 4px; }
   @media (max-width: 639px) { #workflow:not(.is-live) .mo-pc__visual > img { max-height: 17svh; } main > #workflow:not(.is-live) { min-height: calc(2 * 100lvh); } main > #workflow:not(.is-live) > .mo-pc__grid { align-content: stretch; align-items: stretch; grid-template-rows: minmax(0, 1fr); } #workflow:not(.is-live) .mo-pc__visuals { display: none; } #workflow:not(.is-live) .mo-pc__text { display: flex; flex-direction: column; } #workflow:not(.is-live) .mo-pc__steps { flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-content: space-between; padding-top: var(--s-7); } #safeguards .panel { --p-h: 104px; } #safeguards .card:has(.dg) .panel { --p-h: 200px; } .footer__intro { display: none; } #contact .closing__links .grid { row-gap: var(--s-3); } }
   /* a phone's closed bar: the logo and the menu; the button waits in the sheet */
   /* the hero window below 1280: no sidebar, three rows, so nothing is cut mid-word */
@@ -132,7 +136,7 @@
     <a class="skip-link" href="#top">Skip to content</a>
     <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>Feedback Intelligence</a>
     <nav class="nav__links" aria-label="Main">
-      <div class="nav__item"><a class="nav__link" href="#workflow">Workflow</a></div>
+      <div class="nav__item"><a class="nav__link" href="http://localhost:8501/">Workflow</a></div>
     </nav>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -146,7 +150,7 @@
       <div class="hero__text span-5">
         <h1 id="hero-h">AI review analysis for Groww's app reviews</h1>
         <p class="hero__lead">Reads up to 1,000 Google Play reviews from the last 12 weeks, groups them into themes and writes a weekly pulse. Nothing reaches Notion or Gmail until you approve the text.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="#workflow">See the workflow<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
+        <div class="btn-row"><a class="btn btn--primary" href="http://localhost:8501/">See the workflow<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
         <p class="hero__proof">Open source, built with Python, LangGraph and Streamlit. Made by an independent developer; Groww has no part in it.</p>
       </div>
       <div class="hero__art span-6 start-7" data-fx="grain-gradient" data-fx-seed="47" data-fx-palette='{"bg":"#0f1d22","surface":"#15302f","ink":"#e8eef0","muted":"#9aa8b1","accent":"#1fc9a0"}' data-fx-params='{"calmX":0.3,"calmY":0.8}' role="img" aria-label="The app's theme list from 1,000 reviews, with a weekly pulse waiting for approval">
@@ -415,7 +419,7 @@
     <div class="closing__cta close--word">
       <div class="section-head--split">
         <div><h2 id="close-h">Run it on your own reviews</h2><p class="t-lead">Clone the repo, add a Groq key and start the app.</p></div>
-        <a class="btn btn--primary" href="#workflow">See the workflow<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+        <a class="btn btn--primary" href="http://localhost:8501/">See the workflow<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
       </div>
       <p class="close__word" aria-hidden="true">Feedback Intelligence</p>
     </div>
@@ -424,7 +428,7 @@
         <div class="span-4 stack-4 footer__intro">
           <p class="footer__lede">Weekly reports from app reviews, approved by you.</p>
         </div>
-        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#product">The app</a></li><li><a href="#workflow">Workflow</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#product">The app</a></li><li><a href="http://localhost:8501/">Workflow</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Safeguards</h3><ul><li><a href="#safeguards">Checks</a></li><li><a href="#safeguards">Approval</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Questions</h3><ul><li><a href="#faq">FAQ</a></li><li><a href="https://github.com/jyotiradityabordoloi-cyber/groww-ai-feedback-intelligence/issues">Issues</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Code</h3><ul><li><a href="https://github.com/jyotiradityabordoloi-cyber/groww-ai-feedback-intelligence">GitHub</a></li><li><a href="https://github.com/jyotiradityabordoloi-cyber/groww-ai-feedback-intelligence#readme">README</a></li></ul></div>
