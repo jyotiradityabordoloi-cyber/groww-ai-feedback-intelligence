@@ -77,23 +77,37 @@ h1, h2, h3 { letter-spacing: -0.015em; }
   padding: 1rem 1.1rem; }
 .gfi-card + .gfi-card { margin-top: 0.75rem; }
 div[class*="st-key-card_"] { background: var(--surface); border-radius: var(--radius); }
-.gfi-kpi-label { color: var(--muted); font-size: 0.82rem; font-weight: 500; line-height: 1.3; margin-top: 2px; }
-.gfi-kpi-value { color: var(--text); font-size: 1.6rem; font-weight: 700; line-height: 1.15;
-  font-variant-numeric: tabular-nums; }
-.gfi-kpi-sub { color: var(--subtle); font-size: 0.8rem; margin-top: 0.3rem;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gfi-kpi { display: flex; align-items: flex-start; gap: 12px; min-height: 104px; padding: 0.95rem 0.9rem; }
+/* KPI card: a size container, so its inner layout follows the card's width, not the window's. */
+.gfi-kpi { container-type: inline-size; min-height: 118px; padding: 0.95rem 0.9rem; max-width: 100%%;
+  box-sizing: border-box; overflow: hidden; }
+/* Long unbroken tokens (URLs, IDs, patterns) may break rather than push their container wider. */
+.gfi-banner, .gfi-doc, .gfi-quote, .gfi-meta dd, .gfi-answer, .gfi-card p { overflow-wrap: anywhere; min-width: 0; }
+.gfi-banner > div { min-width: 0; }
+.gfi-kpi .kin { display: flex; align-items: flex-start; gap: 12px; }
 .gfi-kpi .ico { width: 42px; height: 42px; border-radius: 50%%; flex: none; display: flex; align-items: center;
   justify-content: center; }
 .gfi-kpi .ico .gfi-icon { font-size: 22px; }
-.gfi-kpi .body { min-width: 0; }
+.gfi-kpi .body { min-width: 0; flex: 1; }
+.gfi-kpi-value { color: var(--text); font-size: clamp(1.25rem, 12cqi, 1.6rem); font-weight: 700; line-height: 1.15;
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gfi-kpi-label { color: var(--muted); font-size: 0.82rem; font-weight: 500; line-height: 1.3; margin-top: 3px;
+  overflow-wrap: anywhere; }
+.gfi-kpi-sub { color: var(--subtle); font-size: 0.8rem; margin-top: 0.3rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 200px) {
+  /* stretch, not flex-start: the text block must take the card's width so long subtitles ellipsize */
+  .gfi-kpi .kin { flex-direction: column; align-items: stretch; gap: 8px; }
+  .gfi-kpi .ico { align-self: flex-start; }
+  .gfi-kpi .ico { width: 36px; height: 36px; }
+  .gfi-kpi .ico .gfi-icon { font-size: 19px; }
+}
 .tone-teal .ico { background: rgba(31,201,160,0.14); color: var(--accent); }
 .tone-blue .ico { background: rgba(90,183,240,0.14); color: var(--blue); }
 .tone-green .ico { background: rgba(47,208,138,0.14); color: var(--green); }
 .tone-amber .ico { background: rgba(242,193,78,0.14); color: var(--amber); }
 .tone-red .ico { background: rgba(242,107,91,0.14); color: var(--red); }
 .gfi-delta { display: inline-flex; align-items: center; gap: 3px; margin-top: 6px; padding: 1px 8px; border-radius: 6px;
-  font-size: 0.76rem; font-weight: 600; }
+  font-size: 0.76rem; font-weight: 600; white-space: nowrap; }
 .gfi-delta.up { color: var(--green); background: rgba(47,208,138,0.12); }
 .gfi-delta.down { color: var(--red); background: rgba(242,107,91,0.12); }
 .gfi-delta.flat { color: var(--muted); background: rgba(135,148,160,0.12); }
@@ -137,6 +151,11 @@ div.st-key-hero_insight { position: relative; overflow: hidden; border-radius: 1
               linear-gradient(100deg, rgba(31,201,160,0.10) 0%%, rgba(17,27,33,0.92) 55%%);
   padding: 0.9rem 1.1rem !important; }
 .gfi-hero { display: flex; align-items: center; gap: 16px; }
+/* The banner's action column keeps its natural width, so "Explore with AI" never truncates. */
+div.st-key-hero_insight div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:last-child {
+  flex: 0 0 auto !important; width: auto !important; min-width: 172px; }
+div.st-key-hero_insight div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:first-child {
+  flex: 1 1 0 !important; min-width: 0; }
 .gfi-hero .spark { color: var(--accent); flex: none; }
 .gfi-hero .spark .gfi-icon { font-size: 38px; }
 .gfi-hero .tag { flex: none; padding: 6px 14px; border-radius: 10px; background: rgba(31,201,160,0.16);
@@ -145,18 +164,26 @@ div.st-key-hero_insight { position: relative; overflow: hidden; border-radius: 1
 .gfi-hero .d { color: var(--muted); font-size: 0.92rem; margin-top: 3px; }
 
 /* ---------- sentiment legend ---------- */
-.gfi-sleg { display: grid; grid-template-columns: auto 1fr auto; gap: 14px 12px; align-items: center; font-size: 0.92rem; }
-.gfi-sleg .dot { width: 11px; height: 11px; border-radius: 50%%; }
-.gfi-sleg .n { color: var(--text); }
-.gfi-sleg .v { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+/* Legend: label on one line, value under it, so it fits beside a small donut without clipping. */
+.gfi-sleg { display: grid; grid-template-columns: 11px minmax(0, 1fr); gap: 12px 10px; align-items: start;
+  font-size: 0.9rem; }
+.gfi-sleg .dot { width: 11px; height: 11px; border-radius: 50%%; margin-top: 5px; }
+.gfi-sleg .n { color: var(--text); font-weight: 500; line-height: 1.35; }
+.gfi-sleg .v { color: var(--muted); font-size: 0.84rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---------- assistant ---------- */
-.gfi-asst-head { display: flex; align-items: center; gap: 8px; }
+.gfi-asst-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .gfi-asst-head .gfi-icon { color: var(--accent); font-size: 24px; }
-.gfi-asst-head .n { font-weight: 650; color: var(--text); font-size: 1rem; }
-div[class*="st-key-asstq_"] button { width: 100%%; justify-content: space-between; text-align: left;
-  background: var(--surface-2); border: 1px solid var(--border); padding: 0.55rem 0.85rem; min-height: 0; }
-div[class*="st-key-asstq_"] button p { text-align: left; font-size: 0.88rem; }
+.gfi-asst-head .n { font-weight: 650; color: var(--text); font-size: 1rem; white-space: nowrap; }
+div[class*="st-key-asstq_"] button { width: 100%%; justify-content: space-between; align-items: center; gap: 10px;
+  text-align: left; background: var(--surface-2); border: 1px solid var(--border); padding: 0.6rem 0.85rem;
+  min-height: 0; color: var(--text) !important; }
+div[class*="st-key-asstq_"] button > div { flex: 1; min-width: 0; }
+div[class*="st-key-asstq_"] button p { text-align: left; font-size: 0.88rem; line-height: 1.4; color: var(--text);
+  white-space: normal; }
+@media (hover: hover) and (pointer: fine) {
+  div[class*="st-key-asstq_"] button:hover { border-color: rgba(31,201,160,0.6); }
+}
 div[class*="st-key-asstq_on"] button { border-color: var(--accent); background: rgba(31,201,160,0.08); }
 .gfi-answer { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 0.9rem;
   font-size: 0.88rem; color: var(--text); }
@@ -164,7 +191,8 @@ div[class*="st-key-asstq_on"] button { border-color: var(--accent); background: 
 /* ---------- review list ---------- */
 .gfi-rv-head { color: var(--text); font-weight: 600; font-size: 0.86rem; }
 div[class*="st-key-rvrow_"] { border-top: 1px solid var(--border-soft); padding: 0.55rem 0.2rem; }
-div[class*="st-key-rvrow_"] button { background: transparent; border: none; color: var(--muted); padding: 0.2rem 0.4rem; }
+div[class*="st-key-rvrow_"] button { background: transparent; border: none; color: var(--muted); padding: 0.2rem;
+  min-width: 30px; justify-content: center; }
 .gfi-rv-text { color: var(--text); font-size: 0.9rem; line-height: 1.45; }
 .gfi-rv-date { color: var(--muted); font-size: 0.88rem; white-space: nowrap; }
 
@@ -262,25 +290,67 @@ div[data-testid="stTabs"] button[role="tab"] p { font-size: 0.95rem; }
 div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] { background: rgba(31,201,160,0.10);
   border-radius: 10px 10px 0 0; }
 
-/* ---------- responsive wrapping (Streamlit only stacks columns below 640px) ---------- */
-@media (max-width: 1180px) {
-  div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] div.st-key-card_ri_asst) { flex-wrap: wrap; }
-  div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] div.st-key-card_ri_asst) > div[data-testid="stColumn"] {
+/* ---------- responsive layout: container queries on the page's own sections ----------
+   Sections react to the width they actually get (sidebar, browser zoom and display scaling all
+   change it), not to the window width. Streamlit columns otherwise only stack below 640px. */
+div.st-key-ri_kpis, div.st-key-ri_body, div.st-key-ri_charts, div.st-key-hero_insight,
+div.st-key-card_ri_sent, div.st-key-ov_kpis { container-type: inline-size; }
+div.st-key-card_ri_sent, div.st-key-card_ri_themes { min-height: 340px; }
+@container (max-width: 720px) {
+  div.st-key-ri_body > div > div[data-testid="stHorizontalBlock"],
+  div.st-key-ri_body div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] div.st-key-card_ri_asst) {
+    flex-wrap: wrap; row-gap: 1rem; }
+  div.st-key-ri_body div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] div.st-key-card_ri_asst) > div[data-testid="stColumn"] {
     flex: 1 1 100%% !important; width: 100%% !important; min-width: 100%% !important; }
-  div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] > div > div > div > .gfi-kpi),
-  div[data-testid="stHorizontalBlock"]:has(.gfi-kpi) { flex-wrap: wrap; row-gap: 0.75rem; }
-  div[data-testid="stHorizontalBlock"]:has(.gfi-kpi) > div[data-testid="stColumn"] {
-    flex: 1 1 calc(33%% - 1rem) !important; min-width: calc(33%% - 1rem) !important; }
 }
-@media (max-width: 900px) {
-  div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] div.st-key-card_ri_themes):not(:has(div.st-key-card_ri_asst)) {
-    flex-wrap: wrap; }
-  div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] div.st-key-card_ri_themes):not(:has(div.st-key-card_ri_asst)) > div[data-testid="stColumn"] {
+@container (max-width: 720px) {
+  div.st-key-ri_charts div[data-testid="stHorizontalBlock"]:has(div.st-key-card_ri_themes) { flex-wrap: wrap; row-gap: 1rem; }
+  div.st-key-ri_charts div[data-testid="stHorizontalBlock"]:has(div.st-key-card_ri_themes) > div[data-testid="stColumn"] {
     flex: 1 1 100%% !important; width: 100%% !important; min-width: 100%% !important; }
-  div[data-testid="stHorizontalBlock"]:has(.gfi-kpi) > div[data-testid="stColumn"] {
+}
+@container (max-width: 760px) {
+  div.st-key-ri_kpis div[data-testid="stHorizontalBlock"], div.st-key-ov_kpis div[data-testid="stHorizontalBlock"] {
+    flex-wrap: wrap; row-gap: 0.75rem; }
+  div.st-key-ri_kpis div[data-testid="stColumn"], div.st-key-ov_kpis div[data-testid="stColumn"] {
+    flex: 1 1 calc(33.3%% - 1rem) !important; min-width: calc(33.3%% - 1rem) !important; }
+}
+@container (max-width: 560px) {
+  div.st-key-ri_kpis div[data-testid="stColumn"], div.st-key-ov_kpis div[data-testid="stColumn"] {
     flex: 1 1 calc(50%% - 1rem) !important; min-width: calc(50%% - 1rem) !important; }
-  div.st-key-hero_insight div[data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+}
+@container (max-width: 760px) {
+  div.st-key-hero_insight div[data-testid="stHorizontalBlock"] { flex-wrap: wrap; row-gap: 0.6rem; }
   div.st-key-hero_insight div[data-testid="stColumn"] { flex: 1 1 100%% !important; min-width: 100%% !important; }
+  .gfi-hero { flex-wrap: wrap; }
+}
+/* Review list: a size container. Narrow lists switch each row to a stacked card. */
+div.st-key-card_rv_list, div.st-key-rv_filters { container-type: inline-size; }
+.gfi-tchip { overflow-wrap: normal; word-break: normal; hyphens: none; }
+.gfi-rv-head { white-space: nowrap; }
+div[class*="st-key-rvrow_"] .gfi-pill, .gfi-rv-date { white-space: nowrap; }
+div[class*="st-key-rvrow_"] [data-testid="stColumn"] { min-width: 0; }
+@container (max-width: 780px) {
+  div.st-key-rv_head { display: none; }
+  div[class*="st-key-rvrow_"] [data-testid="stHorizontalBlock"] { flex-wrap: wrap; column-gap: 14px; row-gap: 8px;
+    align-items: center; }
+  div[class*="st-key-rvrow_"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+    flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
+  div[class*="st-key-rvrow_"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {
+    flex: 1 1 100%% !important; width: 100%% !important; }
+  div[class*="st-key-rvrow_"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:last-child { margin-left: auto; }
+  div[class*="st-key-rvrow_"] .gfi-tchip { white-space: nowrap; }
+}
+@container (max-width: 860px) {
+  div.st-key-rv_filters [data-testid="stHorizontalBlock"] { flex-wrap: wrap; row-gap: 0.5rem; }
+  div.st-key-rv_filters [data-testid="stColumn"] { flex: 1 1 calc(50%% - 1rem) !important; min-width: calc(50%% - 1rem) !important; }
+  div.st-key-rv_filters [data-testid="stColumn"]:first-child { flex: 1 1 100%% !important; min-width: 100%% !important; }
+}
+
+/* Sentiment card: put the legend under the donut when the card is narrow. */
+@container (max-width: 360px) {
+  div.st-key-card_ri_sent div[data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+  div.st-key-card_ri_sent div[data-testid="stColumn"] { flex: 1 1 100%% !important; min-width: 100%% !important; }
+  .gfi-sleg { grid-template-columns: 11px minmax(0, 1fr) 11px minmax(0, 1fr) 11px minmax(0, 1fr); gap: 6px 8px; }
 }
 
 /* ---------- onboarding tutorial ---------- */

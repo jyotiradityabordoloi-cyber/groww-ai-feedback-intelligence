@@ -107,9 +107,10 @@ def kpi_card(label: str, value: Any, sub: str | None = None, tone: str | None = 
     delta_html = (f'<span class="gfi-delta {delta[1]}" title="Change vs the previous run">'
                   f'{icon(arrow.get(delta[1], "remove"), 14)}{esc(delta[0])}</span>' if delta else "")
     ico = f'<div class="ico">{icon(icon_name)}</div>' if icon_name else ""
-    return (f'<div class="gfi-card gfi-kpi tone-{tone}">{ico}<div class="body">'
+    # .gfi-kpi is a size container: .kin switches to a stacked layout when the card is narrow.
+    return (f'<div class="gfi-card gfi-kpi tone-{tone}"><div class="kin">{ico}<div class="body">'
             f'<div class="gfi-kpi-value">{esc(value)}</div><div class="gfi-kpi-label">{esc(label)}</div>'
-            f'{sub_html}{delta_html}</div></div>')
+            f'{sub_html}{delta_html}</div></div></div>')
 
 
 def stars(rating: Any) -> str:

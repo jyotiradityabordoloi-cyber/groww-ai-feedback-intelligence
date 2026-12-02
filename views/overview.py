@@ -58,14 +58,15 @@ def render() -> None:
     fee = state.get("fee_issue") or {}
     pct = lambda k: round(100 * s.get(k, 0) / n) if n else 0  # noqa: E731
     st.write("")
-    kpi_row([
+    with st.container(key="ov_kpis"):
+      kpi_row([
         kpi_card("Reviews analysed", f"{n:,}", f"of {state.get('total_reviews', 0):,} collected", "blue", icon_name="forum"),
         kpi_card("Positive sentiment", f"{pct('positive')}%", f"{s.get('positive', 0):,} reviews", "green", icon_name="sentiment_satisfied"),
         kpi_card("Negative reviews", f"{s.get('negative', 0):,}", f"{pct('negative')}% of analysed", "red", icon_name="sentiment_dissatisfied"),
         kpi_card("Fee-related signals", f"{fee.get('evidence_count', 0)}",
                  esc(fee.get("fee_name")) if fee.get("status") == "identified" else "Insufficient evidence",
                  "accent" if fee.get("status") == "identified" else None, icon_name="stacks"),
-    ])
+      ])
 
     # ------------------------------------------------ sentiment + themes
     left, right = st.columns([2, 3], gap="medium")

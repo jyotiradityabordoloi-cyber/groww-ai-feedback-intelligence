@@ -245,14 +245,15 @@ def render() -> None:
             pp = pct["positive"] - 100 * (prev.get("sentiment_summary") or {}).get("positive", 0) / pn
             d_pos = (f"{pp:+.1f} pp", "up" if pp > 0.05 else "down" if pp < -0.05 else "flat")
     st.write("")
-    kpi_row([
+    with st.container(key="ri_kpis"):
+      kpi_row([
         kpi_card("Reviews analysed", f"{n:,}", tone="blue", icon_name="forum", delta=d_reviews),
         kpi_card("Positive sentiment", f"{pct['positive']:.1f}%", tone="green", icon_name="sentiment_satisfied",
                  delta=d_pos),
         kpi_card("Neutral sentiment", f"{pct['neutral']:.1f}%", tone="amber", icon_name="sentiment_neutral"),
         kpi_card("Negative sentiment", f"{pct['negative']:.1f}%", tone="red", icon_name="sentiment_dissatisfied"),
         kpi_card("Fee-related reviews", f"{fee_in_scope}", tone="teal", icon_name="stacks"),
-    ])
+      ])
     coll = state.get("collection") or {}
     vs = state.get("validation_summary") or {}
     st.caption(f"Run `{state['run_id']}` · {state.get('source', '').replace('_', ' ')} · "
@@ -263,11 +264,12 @@ def render() -> None:
     # ------------------------------------------- main column + assistant
     # Layout follows the design: charts and the tabbed review list on the left, the assistant as a
     # full-height column on the right.
-    main, side = st.columns([9, 3], gap="medium")
+    body = st.container(key="ri_body")
+    main, side = body.columns([8.5, 3.5], gap="medium")
     with main:
-        c1, c2 = st.columns([4, 4.6], gap="medium")
+        c1, c2 = st.container(key="ri_charts").columns([4, 4.6], gap="medium")
         with c1:
-            with st.container(border=True, key="card_ri_sent", height=330):
+            with st.container(border=True, key="card_ri_sent"):
                 html_block(f'<div class="gfi-card-title">Sentiment Distribution {icon("info")}</div>')
                 d1, d2 = st.columns([1.05, 1], vertical_alignment="center")
                 with d1:
@@ -276,7 +278,7 @@ def render() -> None:
                 with d2:
                     html_block(sentiment_legend_html(sent))
         with c2:
-            with st.container(border=True, key="card_ri_themes", height=330):
+            with st.container(border=True, key="card_ri_themes"):
                 html_block(f'<div class="gfi-card-title" title="Click a bar to filter the reviews below">'
                            f'Theme Distribution {icon("info")}</div>')
                 if scoped_themes:
@@ -331,7 +333,7 @@ def _reviews_tab(df: pd.DataFrame, themes: list[dict]) -> None:
     options = [ALL_THEMES] + [t["name"] for t in themes] + [UNASSIGNED]
     if st.session_state.get("ri_theme") not in options:
         st.session_state["ri_theme"] = ALL_THEMES
-    f1, f2, f3, f4, f5 = st.columns([2.3, 2.2, 1.9, 1.7, 1.9])
+    f1, f2, f3, f4, f5 = st.container(key="rv_filters").columns([2.3, 2.2, 1.9, 1.7, 1.9])
     search = f1.text_input("Search", key="ri_search", placeholder="Search review text or ID…",
                            label_visibility="collapsed", on_change=_reset_page, icon=":material/search:")
     theme = f2.selectbox("Theme", options, key="ri_theme", label_visibility="collapsed", on_change=_reset_page)
@@ -372,9 +374,9 @@ def _reviews_tab(df: pd.DataFrame, themes: list[dict]) -> None:
                    '<div class="d">Clear a filter or widen the date range.</div></div>')
         return
 
-    widths = [5.2, 1.4, 2, 1.3, 1.3, 0.45]
+    widths = [5, 1.4, 2, 1.3, 1.4, 0.6]
     with st.container(border=True, key="card_rv_list"):
-        hc = st.columns(widths, vertical_alignment="center")
+        hc = st.container(key="rv_head").columns(widths, vertical_alignment="center")
         for col, label in zip(hc, ["Review", "Rating", "Theme", "Sentiment", "Date", ""]):
             col.markdown(f'<span class="gfi-rv-head">{label}</span>', unsafe_allow_html=True)
         open_id = st.session_state.get("ri_open")

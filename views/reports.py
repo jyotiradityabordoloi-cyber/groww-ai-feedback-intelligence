@@ -1,6 +1,8 @@
 """Reports: weekly pulse and fee explanation previews, sources, validation, export."""
 from __future__ import annotations
 
+import re
+
 import streamlit as st
 
 from config import constants as C
@@ -86,7 +88,9 @@ def render() -> None:
         with st.container(border=True, height=560, key="card_rep_fee"):
             html_block(doc_html(expl.get("text", "Not generated.")))
         for f in expl.get("flags") or []:
-            banner("Source flag", esc(f), tone="amber")
+            # The validator names the internal search pattern; reviewers only need the conflict itself.
+            readable = re.sub(r"Possible conflict on '.*?':", "Possible conflict:", f)
+            banner("Source flag", esc(readable), tone="amber")
         for p in expl.get("problems") or []:
             st.caption(f"Generation note: {p}")
 
