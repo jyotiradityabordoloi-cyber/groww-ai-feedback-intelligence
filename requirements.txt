@@ -1,12 +1,11 @@
 # Versions tested together on Python 3.13 (Windows), 2026-11-30.
-# For a smaller CPU-only install, first run:
-#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+# This is the light install used on Streamlit Community Cloud: embeddings fall back to TF-IDF.
+# For sentence-transformers embeddings (needs PyTorch), also install requirements-ml.txt.
 streamlit==1.67.0
 pandas==3.1.2
 groq==1.7.0
 langgraph==1.2.24
 langchain-core==1.8.5
-sentence-transformers==6.3.0
 scikit-learn==1.9.1
 google-play-scraper==1.2.7
 notion-client==3.1.0

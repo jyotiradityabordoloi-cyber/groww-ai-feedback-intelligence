@@ -8,7 +8,7 @@ Python 3.11+ (tested on 3.13, Windows 11).
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu   # optional: smaller CPU build
-pip install -r requirements.txt
+pip install -r requirements-ml.txt   # sentence-transformers; requirements.txt alone is the light TF-IDF install
 copy .env.example .env        # macOS/Linux: cp .env.example .env
 ```
 

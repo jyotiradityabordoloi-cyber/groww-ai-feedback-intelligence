@@ -41,12 +41,12 @@ Exact tested versions are pinned in `requirements.txt`.
 python -m venv .venv
 .venv\Scripts\activate                       # macOS/Linux: source .venv/bin/activate
 pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu   # optional, smaller
-pip install -r requirements.txt
+pip install -r requirements-ml.txt           # or requirements.txt for the light TF-IDF install
 copy .env.example .env                       # macOS/Linux: cp .env.example .env
 ```
 
 On Windows keep the project in a short path (PyTorch has very long file names). Full guide:
-[docs/setup.md](docs/setup.md).
+[docs/setup.md](docs/setup.md). Free hosting: [docs/deploy.md](docs/deploy.md).
 
 ## 5. Environment variables
 
