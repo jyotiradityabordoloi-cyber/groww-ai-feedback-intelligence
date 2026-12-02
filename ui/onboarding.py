@@ -48,6 +48,8 @@ def user_id() -> str:
 
 
 def status(ctx: Ctx) -> str | None:
+    if ctx.settings.demo_mode:  # public showcase: visitors share one database, so remember per session only
+        return st.session_state.get("tour_outcome")
     return ctx.repo.get_setting(user_id(), SETTING_KEY)
 
 
@@ -62,7 +64,11 @@ def replay() -> None:
 
 
 def _finish(outcome: str) -> None:
-    get_ctx().repo.set_setting(user_id(), SETTING_KEY, outcome)
+    ctx = get_ctx()
+    if ctx.settings.demo_mode:
+        st.session_state["tour_outcome"] = outcome
+    else:
+        ctx.repo.set_setting(user_id(), SETTING_KEY, outcome)
     st.session_state["tour_step"] = None
 
 
