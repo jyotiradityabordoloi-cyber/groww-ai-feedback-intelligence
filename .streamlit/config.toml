@@ -11,13 +11,13 @@ borderColor = "#1F2D36"
 showWidgetBorder = true
 linkColor = "#5AB7F0"
 linkUnderline = false
-baseRadius = "10px"
-buttonRadius = "10px"
+baseRadius = "6px"                  # sharp corners, as on the landing page
+buttonRadius = "999px"              # pill buttons
 baseFontSize = 15
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
-headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
-headingFontWeights = [700, 650, 600, 600, 600, 600]
-codeFont = "monospace"
+font = "Funnel Sans:https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400..600&display=swap, sans-serif"
+headingFont = "Funnel Display:https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400..700&display=swap, sans-serif"
+headingFontWeights = [500, 500, 500, 500, 500, 500]
+codeFont = "DM Mono:https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap, monospace"
 codeFontSize = "0.82rem"
 codeBackgroundColor = "#16232B"
 dataframeBorderColor = "#1F2D36"
@@ -27,7 +27,7 @@ greenColor = "#2FD08A"
 orangeColor = "#F2C14E"
 redColor = "#F26B5B"
 yellowColor = "#F2C14E"
-chartCategoricalColors = ["#1FC9A0", "#5AB7F0", "#2FD08A", "#F2C14E", "#A48BE0", "#8794A0"]
+chartCategoricalColors = ["#1FC9A0", "#5AB7F0", "#2FD08A", "#F2C14E", "#7FD8C2", "#8794A0"]
 
 [theme.sidebar]
 backgroundColor = "#0D161C"

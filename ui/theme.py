@@ -25,8 +25,10 @@ TOKENS = {
     "amber": "#F2C14E",
     "red": "#F26B5B",
     "gray": "#8794A0",
-    "violet": "#A48BE0",
 }
+
+FONT_TEXT = "'Funnel Sans', system-ui, sans-serif"
+FONT_DISPLAY = "'Funnel Display', system-ui, sans-serif"
 
 SENTIMENT_COLORS = {"positive": TOKENS["green"], "neutral": TOKENS["amber"], "negative": TOKENS["red"]}
 
@@ -37,9 +39,10 @@ _CSS = """
   --border-soft: %(border_soft)s; --text: %(text)s; --muted: %(muted)s; --subtle: %(subtle)s;
   --accent: %(accent)s; --accent-strong: %(accent_strong)s; --accent-soft: %(accent_soft)s;
   --blue: %(blue)s; --green: %(green)s; --amber: %(amber)s; --red: %(red)s; --gray: %(gray)s;
-  --violet: %(violet)s;
+  --font-display: 'Funnel Display', system-ui, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, Menlo, Consolas, monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --radius: 14px;
+  --radius: 8px;
 }
 
 /* ---------- layout ---------- */
@@ -55,12 +58,12 @@ hr { border-color: var(--border-soft) !important; margin: 0.75rem 0 !important; 
   -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
 
 /* ---------- typography ---------- */
-h1, h2, h3 { letter-spacing: -0.015em; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.025em; }
 .gfi-eyebrow { color: var(--subtle); font-size: 0.8rem; font-weight: 500; margin-bottom: 0.3rem; }
-.gfi-title { color: var(--text); font-size: 1.75rem; font-weight: 700; line-height: 1.15; margin: 0; }
+.gfi-title { color: var(--text); font-family: var(--font-display); font-size: 1.9rem; font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; margin: 0; }
 .gfi-subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 0.3rem; }
 .gfi-ph { display: flex; align-items: center; gap: 14px; }
-.gfi-ph .tile { width: 52px; height: 52px; border-radius: 13px; flex: none; display: flex; align-items: center;
+.gfi-ph .tile { width: 52px; height: 52px; border-radius: 8px; flex: none; display: flex; align-items: center;
   justify-content: center; background: var(--accent-soft); border: 1px solid rgba(31,201,160,0.3); color: var(--accent); }
 .gfi-ph .tile .gfi-icon { font-size: 28px; }
 .gfi-section { margin: 1.2rem 0 0.6rem; }
@@ -70,7 +73,7 @@ h1, h2, h3 { letter-spacing: -0.015em; }
 .gfi-card-title .gfi-icon { font-size: 17px; color: var(--subtle); }
 .gfi-muted { color: var(--muted); }
 .gfi-subtle { color: var(--subtle); font-size: 0.82rem; }
-.gfi-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; }
+.gfi-mono { font-family: var(--font-mono); font-size: 0.8rem; }
 
 /* ---------- cards ---------- */
 .gfi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -88,7 +91,7 @@ div[class*="st-key-card_"] { background: var(--surface); border-radius: var(--ra
   justify-content: center; }
 .gfi-kpi .ico .gfi-icon { font-size: 22px; }
 .gfi-kpi .body { min-width: 0; flex: 1; }
-.gfi-kpi-value { color: var(--text); font-size: clamp(1.25rem, 12cqi, 1.6rem); font-weight: 700; line-height: 1.15;
+.gfi-kpi-value { color: var(--text); font-family: var(--font-display); letter-spacing: -0.02em; font-size: clamp(1.25rem, 12cqi, 1.6rem); font-weight: 700; line-height: 1.15;
   font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gfi-kpi-label { color: var(--muted); font-size: 0.82rem; font-weight: 500; line-height: 1.3; margin-top: 3px;
   overflow-wrap: anywhere; }
@@ -145,7 +148,7 @@ div[class*="st-key-card_"] { background: var(--surface); border-radius: var(--ra
 .gfi-banner.tone-blue .ico { background: var(--blue); } .gfi-banner.tone-green .ico { background: var(--green); }
 
 /* ---------- AI insight hero ---------- */
-div.st-key-hero_insight { position: relative; overflow: hidden; border-radius: 16px;
+div.st-key-hero_insight { position: relative; overflow: hidden; border-radius: 8px;
   border: 1px solid rgba(31,201,160,0.38);
   background: radial-gradient(120%% 160%% at 100%% 100%%, rgba(31,201,160,0.22) 0%%, rgba(31,201,160,0.0) 45%%),
               linear-gradient(100deg, rgba(31,201,160,0.10) 0%%, rgba(17,27,33,0.92) 55%%);
@@ -185,7 +188,7 @@ div[class*="st-key-asstq_"] button p { text-align: left; font-size: 0.88rem; lin
   div[class*="st-key-asstq_"] button:hover { border-color: rgba(31,201,160,0.6); }
 }
 div[class*="st-key-asstq_on"] button { border-color: var(--accent); background: rgba(31,201,160,0.08); }
-.gfi-answer { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 0.9rem;
+.gfi-answer { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 0.8rem 0.9rem;
   font-size: 0.88rem; color: var(--text); }
 
 /* ---------- review list ---------- */
@@ -252,11 +255,11 @@ div[class*="st-key-rvrow_"] button { background: transparent; border: none; colo
 
 /* ---------- sidebar ---------- */
 .gfi-brand { display: flex; align-items: center; gap: 12px; padding: 0.2rem 0.25rem 0.4rem; }
-.gfi-brand .mark { width: 44px; height: 44px; border-radius: 50%%; flex: none;
-  background: conic-gradient(from 210deg, #5B6CF0, #3FA0F0 35%%, #1FC9A0 70%%, #5B6CF0); position: relative; }
-.gfi-brand .mark::after { content: ""; position: absolute; inset: 0; border-radius: 50%%;
-  background: radial-gradient(circle at 70%% 75%%, rgba(31,201,160,0.95) 0 34%%, transparent 35%%); }
-.gfi-brand .name { color: var(--text); font-weight: 700; font-size: 0.98rem; line-height: 1.2; }
+/* the ring mark, as on the landing page */
+.gfi-brand .mark { width: 34px; height: 34px; border-radius: 50%%; flex: none; box-sizing: border-box;
+  border: 6px solid var(--accent); }
+.gfi-brand .name { color: var(--text); font-family: var(--font-display); font-weight: 500; font-size: 1.05rem;
+  letter-spacing: -0.02em; line-height: 1.15; }
 .gfi-brand .ws { color: var(--subtle); font-size: 0.75rem; margin-top: 2px; }
 .gfi-side-label { color: var(--subtle); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em;
   text-transform: uppercase; margin: 0.9rem 0.25rem 0.3rem; }
@@ -276,7 +279,7 @@ div[class*="st-key-rvrow_"] button { background: transparent; border: none; colo
   content: "1"; margin-left: 8px; min-width: 20px; height: 20px; padding: 0 6px;
   border-radius: 999px; background: var(--accent); color: #062019; font-size: 0.75rem; font-weight: 700;
   display: inline-flex; align-items: center; justify-content: center; }
-.gfi-sys { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 0.9rem; }
+.gfi-sys { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.8rem 0.9rem; }
 .gfi-sys .h { color: var(--text); font-weight: 650; font-size: 0.92rem; margin-bottom: 0.45rem; }
 .gfi-sys .r { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-size: 0.88rem;
   color: #C9D3D8; }
@@ -355,12 +358,12 @@ div[class*="st-key-rvrow_"] [data-testid="stColumn"] { min-width: 0; }
 
 /* ---------- onboarding tutorial ---------- */
 div.st-key-tour_card { position: fixed; right: 28px; bottom: 28px; width: 380px; z-index: 999990;
-  background: var(--surface); border: 1px solid rgba(31,201,160,0.45); border-radius: 16px;
+  background: var(--surface); border: 1px solid rgba(31,201,160,0.45); border-radius: 8px;
   padding: 1.1rem 1.15rem 0.9rem !important; box-shadow: 0 18px 48px rgba(0,0,0,0.55);
   animation: gfi-in 220ms var(--ease-out); }
 @media (max-width: 640px) { div.st-key-tour_card { left: 12px; right: 12px; bottom: 12px; width: auto; } }
 .gfi-tour-step { color: var(--accent); font-size: 0.78rem; font-weight: 650; letter-spacing: 0.04em; }
-.gfi-tour-t { color: var(--text); font-weight: 700; font-size: 1.12rem; margin: 0.25rem 0 0.35rem; }
+.gfi-tour-t { color: var(--text); font-family: var(--font-display); font-weight: 700; font-size: 1.12rem; margin: 0.25rem 0 0.35rem; }
 .gfi-tour-d { color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
 .gfi-dots { display: flex; gap: 6px; margin: 0.8rem 0 0.2rem; }
 .gfi-dots span { width: 22px; height: 4px; border-radius: 4px; background: var(--border); }
@@ -391,7 +394,7 @@ div.st-key-tour_card { position: fixed; right: 28px; bottom: 28px; width: 380px;
 TOUR_TARGET_CSS = """
 <style>
 %(selectors)s {
-  position: relative; z-index: 5; border-radius: 12px; outline: none;
+  position: relative; z-index: 5; border-radius: 8px; outline: none;
   box-shadow: 0 0 0 3px rgba(31,201,160,0.9), 0 0 0 9px rgba(31,201,160,0.18);
   animation: gfi-glow 1.6s ease-in-out 2; }
 </style>
@@ -410,15 +413,15 @@ def highlight(keys: list[str]) -> None:
 
 
 def plotly_layout(fig, height: int = 300, legend: bool = True):
-    """Apply the dashboard look to a Plotly figure (transparent, muted grid, Inter)."""
+    """Apply the dashboard look to a Plotly figure (transparent, muted grid, Funnel Sans)."""
     fig.update_layout(
         height=height,
         margin=dict(l=8, r=8, t=8, b=44 if legend else 8),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Inter, sans-serif", color=TOKENS["muted"], size=12),
+        font=dict(family=FONT_TEXT, color=TOKENS["muted"], size=12),
         hoverlabel=dict(bgcolor=TOKENS["surface_2"], bordercolor=TOKENS["border"],
-                        font=dict(color=TOKENS["text"], family="Inter, sans-serif")),
+                        font=dict(color=TOKENS["text"], family=FONT_TEXT)),
         showlegend=legend,
         legend=dict(orientation="h", yanchor="top", y=-0.04, xanchor="center", x=0.5,
                     font=dict(color=TOKENS["muted"])),

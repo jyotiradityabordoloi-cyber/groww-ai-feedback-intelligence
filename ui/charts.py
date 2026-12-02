@@ -8,7 +8,7 @@ import pandas as pd
 import plotly.graph_objects as go
 
 from ui.components import esc
-from ui.theme import SENTIMENT_COLORS, TOKENS, plotly_layout
+from ui.theme import FONT_DISPLAY, SENTIMENT_COLORS, TOKENS, plotly_layout
 
 
 def sentiment_donut(dist: dict[str, int], height: int = 230, legend: bool = False):
@@ -21,7 +21,7 @@ def sentiment_donut(dist: dict[str, int], height: int = 230, legend: bool = Fals
         textinfo="none", hovertemplate="%{label}: %{value} (%{percent})<extra></extra>",
     ))
     fig.add_annotation(text=f"<b>{total:,}</b><br><span style='font-size:13px'>Reviews</span>", showarrow=False,
-                       font=dict(color=TOKENS["text"], size=22, family="Inter, sans-serif"))
+                       font=dict(color=TOKENS["text"], size=22, family=FONT_DISPLAY))
     fig = plotly_layout(fig, height=height, legend=legend)
     fig.update_layout(margin=dict(l=4, r=4, t=4, b=4))
     return fig
