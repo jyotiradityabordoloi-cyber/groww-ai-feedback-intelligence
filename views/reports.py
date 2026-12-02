@@ -5,11 +5,10 @@ import re
 
 import streamlit as st
 
-from config import constants as C
 from ui import nav
-from ui.components import banner, doc_html, esc, html_block, page_header, pill, section_header
+from ui.components import banner, doc_html, esc, fmt_date, html_block, page_header, pill, section_header
 from ui.context import get_ctx
-from views._common import need_run, run_eyebrow
+from views._common import data_range, need_run, run_eyebrow, run_label
 
 
 def _markdown_export(state: dict) -> str:
@@ -17,24 +16,20 @@ def _markdown_export(state: dict) -> str:
     expl = state.get("fee_explanation") or {}
     fee = state.get("fee_issue") or {}
     sv = state.get("source_validation") or {}
-    lines = [f"# Weekly Product Pulse — {state.get('run_date')}", "",
-             f"- Run ID: `{state['run_id']}`",
-             f"- Analysis period: {state.get('start_date')} – {state.get('end_date')}",
-             f"- Reviews analysed: {len(state.get('cleaned_reviews') or [])}",
-             f"- Pulse generator: {pulse.get('generator')} · fee explainer generator: {expl.get('generator')}",
-             f"- Validation: {'passed' if (state.get('validation_results') or {}).get('passed') else 'failed'}",
-             "- Status: generated report (approval is recorded separately in the app)", "",
+    rng = data_range(state)
+    lines = [f"# Weekly Product Pulse — {fmt_date(state.get('run_date'))}", "",
+             f"- {run_label(state['run_id'])}",
+             f"- Reviews analysed: {len(state.get('cleaned_reviews') or []):,}"
+             + (f" (dated {fmt_date(rng[0])} – {fmt_date(rng[1])})" if rng else ""),
+             f"- Checks: {'all passed' if (state.get('validation_results') or {}).get('passed') else 'some failed'}",
+             "- Status: draft report (approval happens in the app)", "",
              "## Weekly product pulse", "", "```text", pulse.get("text", ""), "```", "",
              "## Customer support fee explanation", "", "```text", expl.get("text", ""), "```", ""]
     if fee.get("status") == "identified":
-        lines += ["## Fee issue evidence (review IDs)", "", ", ".join(f"`{i}`" for i in fee["supporting_review_ids"]), ""]
+        lines += ["## Fee issue evidence", "", f"{len(fee['supporting_review_ids'])} reviews show this confusion.", ""]
     if sv.get("selected"):
-        lines += ["## Official sources", ""] + [f"- [{s.get('title')}]({s['url']}) — retrieved {s.get('retrieved_at')}"
-                                               for s in sv["selected"]] + [""]
-    if pulse.get("recommendation_evidence"):
-        lines += ["## Recommendation evidence", ""] + [
-            f"- **{e['theme']}** — {e['action']} (reviews: {', '.join(e['evidence_review_ids'])})"
-            for e in pulse["recommendation_evidence"]] + [""]
+        lines += ["## Official sources", ""] + [f"- [{s.get('title') or s['url']}]({s['url']}) — checked "
+                                               f"{fmt_date(s.get('retrieved_at'))}" for s in sv["selected"]] + [""]
     return "\n".join(lines)
 
 
@@ -54,37 +49,29 @@ def render() -> None:
     with act:
         st.download_button("Export Markdown", _markdown_export(state).encode("utf-8"),
                            file_name=f"weekly_pulse_{state['run_id']}.md", mime="text/markdown",
-                           key="rep_md", width="stretch")
-    st.caption(run_eyebrow(state) + " · PDF export is not available (no PDF renderer in the backend); "
-               "print the Markdown or export the approved Notion page instead.")
+                           key="rep_md", width="stretch",
+                           help="Markdown copy of both reports. For a PDF, print this file or the Notion page.")
+    st.caption(run_eyebrow(state))
 
-    words = pulse.get("word_count") or 0
-    bullets = len(expl.get("bullets") or [])
-    srcs = len(sv.get("selected") or []) if expl.get("status") == "complete" else 0
-    html_block('<div class="gfi-flow">'
-               + pill("Validation passed" if val.get("passed") else "Validation failed",
-                      "green" if val.get("passed") else "red")
-               + pill(f"Pulse {words}/{C.PULSE_MAX_WORDS} words", "green" if words <= C.PULSE_MAX_WORDS else "red")
-               + pill(f"Fee bullets {bullets}/{C.FEE_MAX_BULLETS}", "green" if bullets <= C.FEE_MAX_BULLETS else "red")
-               + pill(f"Official sources {srcs}/{C.REQUIRED_OFFICIAL_SOURCES}",
-                      "green" if srcs >= C.REQUIRED_OFFICIAL_SOURCES else "amber")
-               + pill(f"Explainer: {expl.get('status', 'none').replace('_', ' ')}",
-                      "green" if expl.get("status") == "complete" else "amber")
-               + "</div>")
+    # One readiness line; the individual checks live in the expander at the bottom.
+    checks = val.get("checks") or []
+    failed = [c for c in checks if not c["passed"]]
+    if val.get("passed"):
+        html_block('<div class="gfi-flow">' + pill("Ready for approval", "green")
+                   + f'<span class="gfi-subtle">All {len(checks)} quality checks passed</span></div>')
+    else:
+        html_block('<div class="gfi-flow">' + pill("Needs attention", "red")
+                   + f'<span class="gfi-subtle">{len(failed)} quality check(s) failed — see below</span></div>')
 
     a, b = st.columns(2, gap="medium")
     with a:
-        section_header("Weekly product pulse", f"Internal update · generator {esc(pulse.get('generator'))}")
+        section_header("Weekly product pulse", f"Internal update · {pulse.get('word_count') or 0} words")
         with st.container(border=True, height=560, key="card_rep_pulse"):
             html_block(doc_html(pulse.get("text", "Not generated.")))
-        if pulse.get("recommendation_evidence"):
-            with st.expander("Recommendation evidence (review IDs)"):
-                for e in pulse["recommendation_evidence"]:
-                    html_block(f'<div class="gfi-list-item"><b>{esc(e["theme"])}</b><div class="gfi-muted" '
-                               f'style="font-size:0.86rem">{esc(e["action"])}</div><div class="gfi-mono gfi-subtle">'
-                               f'{esc(", ".join(e["evidence_review_ids"]))}</div></div>')
+        if pulse.get("generator") == "deterministic-template":
+            st.caption("Written with the built-in template because AI writing was unavailable.")
     with b:
-        section_header("Customer support fee explanation", f"Reusable snippet · generator {esc(expl.get('generator'))}")
+        section_header("Customer support fee explanation", "Ready-to-share answer for support agents")
         with st.container(border=True, height=560, key="card_rep_fee"):
             html_block(doc_html(expl.get("text", "Not generated.")))
         for f in expl.get("flags") or []:
@@ -92,24 +79,23 @@ def render() -> None:
             readable = re.sub(r"Possible conflict on '.*?':", "Possible conflict:", f)
             banner("Source flag", esc(readable), tone="amber")
         for p in expl.get("problems") or []:
-            st.caption(f"Generation note: {p}")
+            st.caption(f"Note: {p}")
 
-    c, d = st.columns(2, gap="medium")
-    with c:
-        section_header("Official sources", "Only groww.in pages; each is fetched and re-validated every run.")
-        with st.container(border=True, key="card_rep_sources"):
-            if not sv:
-                st.caption("No retrieval: no recurring fee issue was established for this run.")
-            for s in sv.get("selected") or []:
-                html_block(f'<div class="gfi-list-item">{pill("Used", "green")} '
-                           f'<a href="{esc(s["url"])}" target="_blank" rel="noopener">{esc(s.get("title") or s["url"])}</a>'
-                           f'<div class="gfi-subtle gfi-mono">{esc(s["url"])} · retrieved {esc(s.get("retrieved_at"))}</div></div>')
-            for r in sv.get("rejected") or []:
-                html_block(f'<div class="gfi-list-item">{pill("Rejected", "gray")} <span class="gfi-mono gfi-muted">'
-                           f'{esc(r["url"])}</span><div class="gfi-subtle">{esc(r["reason"])}</div></div>')
-    with d:
-        section_header("Validation checks", "Hard limits and traceability rules applied to both reports.")
-        with st.container(border=True, key="card_rep_checks"):
+    section_header("Official sources", "Groww help pages the fee explanation is based on.")
+    with st.container(border=True, key="card_rep_sources"):
+        if not sv.get("selected"):
+            st.caption("No sources needed: no recurring fee issue was found in this run.")
+        for s in sv.get("selected") or []:
+            html_block(f'<div class="gfi-list-item"><a href="{esc(s["url"])}" target="_blank" rel="noopener">'
+                       f'{esc(s.get("title") or s["url"])}</a>'
+                       f'<span class="gfi-subtle"> · checked {esc(fmt_date(s.get("retrieved_at")))}</span></div>')
+        if sv.get("rejected"):
+            with st.expander(f"{len(sv['rejected'])} page(s) not used"):
+                for r in sv["rejected"]:
+                    html_block(f'<div class="gfi-list-item"><span class="gfi-mono gfi-muted">{esc(r["url"])}</span>'
+                               f'<div class="gfi-subtle">{esc(r["reason"])}</div></div>')
+    with st.expander(f"Quality checks ({len(checks) - len(failed)} of {len(checks)} passed)", expanded=bool(failed)):
+        with st.container(key="card_rep_checks"):
             for chk in val.get("checks") or []:
                 html_block(f'<div class="gfi-row between gfi-list-item"><span style="font-size:0.86rem">{esc(chk["name"])}'
                            f'{f"<span class=gfi-subtle> · {esc(chk["detail"])}</span>" if chk.get("detail") else ""}</span>'

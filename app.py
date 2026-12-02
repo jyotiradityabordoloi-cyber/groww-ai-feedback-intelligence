@@ -20,6 +20,7 @@ from ui.components import esc, html_block, icon, pill  # noqa: E402
 from ui.context import current_run_id, get_ctx, run_status  # noqa: E402
 from ui.theme import inject_css  # noqa: E402
 from views import approval, configuration, history, insights, overview, reports, review_intelligence  # noqa: E402
+from views._common import run_label  # noqa: E402
 
 PAGE_SPECS = [
     ("overview", overview.render, "Overview", ":material/space_dashboard:", "overview"),
@@ -69,9 +70,9 @@ def _sidebar(ctx, current_title: str) -> None:
                    f'<div class="r"><span class="k">{icon("check_circle")}Groq</span>{_status_pill(info["groq"])}</div>'
                    f'<div class="r"><span class="k">{icon("check_circle")}Notion</span>{_status_pill(info["notion"])}</div>'
                    f'<div class="r"><span class="k">{icon("check_circle")}Gmail</span>{_status_pill(gm, "authorised")}</div>'
-                   f'<div class="r"><span class="k">Environment</span>{pill(s.app_env.title(), "gray", dot=False)}</div>'
-                   + (f'<div class="r"><span class="k">Run</span><span class="gfi-mono gfi-subtle">{esc(rid[-13:])}'
-                      f'</span></div>' if rid else "")
+                   + (f'<div class="r"><span class="k">Analysis</span><span class="gfi-subtle">'
+                      f'{esc(run_label(rid).removeprefix("Analysis · ").removesuffix(" UTC"))}</span></div>'
+                      if rid else "")
                    + "</div>")
         st.button("Replay tutorial", icon=":material/help:", type="tertiary", key="side_replay",
                   on_click=onboarding.replay)

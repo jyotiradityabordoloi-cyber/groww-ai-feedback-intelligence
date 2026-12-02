@@ -20,7 +20,7 @@ from ui.charts import sentiment_donut, sentiment_legend_html, theme_bars, unwrap
 from ui.components import (banner, esc, html_block, icon, kpi_card, kpi_row, page_header, review_detail,
                            sentiment_pill, stars, theme_card_html, theme_chip)
 from ui.context import get_ctx
-from views._common import need_run
+from views._common import need_run, run_eyebrow
 
 ALL_THEMES = "All themes"
 UNASSIGNED = "Unassigned"
@@ -68,8 +68,8 @@ def _ask(qid: str) -> None:
 def _new_analysis_dialog() -> None:
     ctx = get_ctx()
     s = ctx.settings
-    st.caption(f"App `{s.google_play_app_id}` · {s.google_play_country}/{s.google_play_language}. "
-               "The run stops at approval: nothing is written to Notion or Gmail.")
+    st.caption("Collects Groww app reviews and runs the analysis. "
+               "Nothing is written to Notion or Gmail until you approve the report.")
     source = st.radio("Review source", ["Google Play (live)", "Upload CSV"], horizontal=True, key="na_source")
     c1, c2, c3 = st.columns(3)
     today = date.today()
@@ -102,7 +102,7 @@ def _new_analysis_dialog() -> None:
         try:
             llm = get_llm(settings)
         except Exception as exc:  # Groq misconfigured: deterministic generators are used
-            st.warning(f"Groq unavailable ({exc}); using deterministic generators.")
+            st.warning(f"AI writing is unavailable ({exc}); reports will use the built-in template.")
             llm = None
         with st.status("Running analysis workflow…", expanded=False) as box:
             state = run_analysis(WorkflowDeps(settings=settings, repo=ctx.repo, llm=llm), src, records,
@@ -241,9 +241,12 @@ def render() -> None:
         pn = len(prev.get("cleaned_reviews") or [])
         if pn:
             change = 100 * (n - pn) / pn
-            d_reviews = (f"{change:+.0f}%", "up" if change > 0 else "down" if change < 0 else "flat")
+            # A "+0%" chip says nothing, so deltas appear only when something actually moved.
+            if round(change):
+                d_reviews = (f"{change:+.0f}%", "up" if change > 0 else "down")
             pp = pct["positive"] - 100 * (prev.get("sentiment_summary") or {}).get("positive", 0) / pn
-            d_pos = (f"{pp:+.1f} pp", "up" if pp > 0.05 else "down" if pp < -0.05 else "flat")
+            if abs(pp) >= 0.05:
+                d_pos = (f"{pp:+.1f} pp", "up" if pp > 0 else "down")
     st.write("")
     with st.container(key="ri_kpis"):
       kpi_row([
@@ -254,12 +257,10 @@ def render() -> None:
         kpi_card("Negative sentiment", f"{pct['negative']:.1f}%", tone="red", icon_name="sentiment_dissatisfied"),
         kpi_card("Fee-related reviews", f"{fee_in_scope}", tone="teal", icon_name="stacks"),
       ])
-    coll = state.get("collection") or {}
     vs = state.get("validation_summary") or {}
-    st.caption(f"Run `{state['run_id']}` · {state.get('source', '').replace('_', ' ')} · "
-               f"{vs.get('total_rows', 0):,} rows received, {vs.get('invalid_rows', 0)} invalid (flagged), "
-               f"{len(state.get('duplicates_removed') or [])} duplicates removed, {state.get('outside_window', 0)} outside window"
-               + (" · collection cap reached: newest reviews only" if coll.get("stopped_because") == "max_reviews_reached" else ""))
+    skipped = [(vs.get("invalid_rows", 0), "invalid"), (len(state.get("duplicates_removed") or []), "duplicate"),
+               (state.get("outside_window", 0), "outside the date range")]
+    st.caption(run_eyebrow(state) + "".join(f" · {k:,} {label} skipped" for k, label in skipped if k))
 
     # ------------------------------------------- main column + assistant
     # Layout follows the design: charts and the tabbed review list on the left, the assistant as a
@@ -325,8 +326,8 @@ def render() -> None:
                 html_block(f'<div class="gfi-answer"><div class="gfi-card-title" style="margin-bottom:6px;font-size:0.9rem">'
                            f'{esc(dict(QUESTIONS).get(active, ""))}</div>'
                            f'{answer(active, {**state, "cleaned_reviews": df.to_dict("records")})}'
-                           '<div class="gfi-subtle" style="margin-top:8px">Computed from the analysed reviews; '
-                           'quotes are verbatim with their review IDs.</div></div>')
+                           '<div class="gfi-subtle" style="margin-top:8px">Computed from this run’s reviews; '
+                           'quotes are verbatim.</div></div>')
 
 
 def _reviews_tab(df: pd.DataFrame, themes: list[dict]) -> None:
@@ -416,13 +417,13 @@ def _fee_tab(state: dict, df: pd.DataFrame) -> None:
     in_scope = set(df["review_id"])
     evidence = [e for e in fee.get("evidence") or [] if e["review_id"] in in_scope]
     html_block(f'<div class="gfi-card"><div class="gfi-row between"><span class="gfi-theme-name">{esc(fee["fee_name"])}'
-               f'</span><span class="gfi-pill tone-teal">Confidence {fee["confidence"]} · {esc(fee["confidence_level"])}'
+               f'</span><span class="gfi-pill tone-teal">{esc(str(fee["confidence_level"]).title())} confidence'
                f'</span></div><p class="gfi-muted" style="margin:0.5rem 0 0;font-size:0.9rem">'
                f'{esc(fee["confusion_description"])}</p></div>')
-    st.dataframe(pd.DataFrame(evidence)[["review_id", "review_date", "rating", "fee_terms", "confusion_signals",
-                                         "review_text"]] if evidence else pd.DataFrame(),
+    st.dataframe(pd.DataFrame(evidence)[["review_text", "rating", "review_date", "fee_terms"]]
+                 if evidence else pd.DataFrame(),
                  width="stretch", hide_index=True,
-                 column_config={"review_id": "Review ID", "review_date": "Date",
+                 column_config={"review_date": "Date",
                                 "rating": st.column_config.NumberColumn("Rating", format="%d ★"),
-                                "fee_terms": "Fee terms", "confusion_signals": "Signals",
+                                "fee_terms": "Mentions",
                                 "review_text": st.column_config.TextColumn("Review", width="large")})

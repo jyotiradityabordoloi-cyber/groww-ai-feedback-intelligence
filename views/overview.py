@@ -6,7 +6,7 @@ import streamlit as st
 from ui import nav
 from ui.charts import sentiment_donut
 from ui.components import (banner, esc, flow_strip, html_block, kpi_card, kpi_row, page_header, pill,
-                           quote_html, review_meta, section_header, theme_card_html)
+                           fmt_range, quote_html, review_meta, section_header, theme_card_html)
 from ui.context import get_ctx, run_status, workflow_steps
 from views._common import data_range, need_run, run_eyebrow
 
@@ -30,8 +30,8 @@ def render() -> None:
         state_preview = current_run(ctx)
         if state_preview and state_preview.get("run_status") != "failed":
             rng = data_range(state_preview)
-            sub = (f"Analysis period {esc(state_preview.get('start_date'))} – {esc(state_preview.get('end_date'))}"
-                   + (f" · reviews dated {esc(rng[0])} – {esc(rng[1])}" if rng else ""))
+            sub = (f"Reviews from {esc(fmt_range(*rng))}" if rng
+                   else "Customer feedback intelligence for the Groww app.")
             page_header("Executive overview", sub, run_eyebrow(state_preview), icon_name="space_dashboard")
         else:
             page_header("Executive overview", "Customer feedback intelligence for the Groww app.",
@@ -71,14 +71,14 @@ def render() -> None:
     # ------------------------------------------------ sentiment + themes
     left, right = st.columns([2, 3], gap="medium")
     with left:
-        section_header("Sentiment distribution", "Rating-led sentiment with a domain lexicon.")
+        section_header("Sentiment distribution")
         with st.container(border=True, key="card_ov_sent"):
             if n:
                 st.plotly_chart(sentiment_donut(s), width="stretch", theme=None, config={"displayModeBar": False})
             else:
                 st.caption("No reviews in this run.")
     with right:
-        section_header("Top three themes", "Ranked by analytical priority (not business impact).")
+        section_header("Top three themes", "Ranked by how often and how negatively they come up.")
         top = state.get("top_themes") or []
         with st.container(border=True, key="card_ov_themes"):
             if not top:
@@ -108,7 +108,7 @@ def render() -> None:
                 if st.button(f"View {issue['review_count']} supporting reviews", key="ov_issue_reviews"):
                     nav.go("reviews", ri_theme=issue["name"])
     with i2:
-        section_header("Workflow status", "From analysis to approved external actions.")
+        section_header("Workflow status")
         with st.container(border=True, key="card_ov_flow"):
             flow_strip(workflow_steps(state, status))
             st.write("")

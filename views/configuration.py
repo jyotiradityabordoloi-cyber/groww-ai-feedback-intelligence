@@ -75,7 +75,7 @@ def render() -> None:
             ("API key", f'<span class="gfi-mono">{mask(s.groq_api_key)}</span>'),
             ("Model", f'<span class="gfi-mono">{esc(s.groq_model)}</span>'),
             ("Retries", esc(s.groq_max_retries)), ("Temperature", esc(s.groq_temperature)),
-        ], esc(g.get("detail")) or "Without a key, labelled deterministic generators are used."))
+        ], esc(g.get("detail")) or "Without a key, reports are written with the built-in template."))
         html_block(_card("Notion", _status(n), [
             ("API key", f'<span class="gfi-mono">{mask(s.notion_api_key)}</span>'),
             ("Database", f'<span class="gfi-mono">{mask(s.notion_database_id)}</span>'),
@@ -110,7 +110,7 @@ def render() -> None:
             ("Tool", '<span class="gfi-mono">append_weekly_pulse_to_notion</span>'),
             ("Tool", '<span class="gfi-mono">create_gmail_draft</span>'),
             ("Send email", "No tool exists"),
-        ], "Each tool re-checks the approval record and content hash itself."))
+        ], "Each action re-checks your approval before it writes anything."))
 
     for w in problems["warnings"]:
         st.caption(f"Note: {w}")

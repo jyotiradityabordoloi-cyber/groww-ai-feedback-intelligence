@@ -163,9 +163,40 @@ def quote_html(text: str, meta: str) -> str:
     return f'<div class="gfi-quote"><div class="q">“{esc(text)}”</div><div class="m">{meta}</div></div>'
 
 
+def fmt_date(iso: Any) -> str:
+    """'2026-11-26' -> '26 Nov 2026' (falls back to the input)."""
+    from datetime import date
+
+    try:
+        d = date.fromisoformat(str(iso)[:10])
+        return f"{d.day} {d.strftime('%b %Y')}"
+    except ValueError:
+        return str(iso or "")
+
+
+def fmt_range(a: Any, b: Any) -> str:
+    """'21 Nov – 1 Dec 2026' style range."""
+    from datetime import date
+
+    try:
+        d1, d2 = date.fromisoformat(str(a)[:10]), date.fromisoformat(str(b)[:10])
+    except ValueError:
+        return f"{a} – {b}"
+    if d1 == d2:
+        return fmt_date(d1.isoformat())
+    left = f"{d1.day} {d1.strftime('%b')}" + ("" if d1.year == d2.year else f" {d1.year}")
+    return f"{left} – {fmt_date(d2.isoformat())}"
+
+
+def short_id(review_id: Any) -> str:
+    """Short, hover-for-full review ID: keeps traceability without a wall of UUIDs."""
+    rid = str(review_id or "")
+    short = rid if len(rid) <= 10 else rid[:8]
+    return f'<span class="gfi-mono" title="Review ID {esc(rid)}">#{esc(short)}</span>'
+
+
 def review_meta(r: dict) -> str:
-    return (f'<span class="gfi-mono">{esc(r.get("review_id"))}</span> · ★{esc(r.get("rating"))} · '
-            f'{esc(r.get("review_date"))}' + (f' · {esc(r.get("source"))}' if r.get("source") else ""))
+    return f'★{esc(r.get("rating"))} · {esc(fmt_date(r.get("review_date")))} · {short_id(r.get("review_id"))}'
 
 
 def theme_card_html(t: dict, compact: bool = False) -> str:
@@ -182,7 +213,6 @@ def theme_card_html(t: dict, compact: bool = False) -> str:
     body = sentiment_bar(d, legend=not compact)
     if not compact:
         body += f'<p class="gfi-muted" style="margin:0.7rem 0 0.4rem;font-size:0.88rem">{esc(t.get("description"))}</p>'
-        body += "".join(f'<span class="gfi-chip">{esc(k)}</span>' for k in (t.get("keywords") or [])[:6])
     return head + stats + body
 
 

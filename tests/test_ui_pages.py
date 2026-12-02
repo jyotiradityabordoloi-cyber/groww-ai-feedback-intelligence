@@ -86,7 +86,7 @@ def test_rendering_approval_center_writes_nothing(ui_env):
     labels = [b.label for b in at.button]
     assert "Approve and execute…" in labels and "Reject…" in labels
     text = " ".join(m.value for m in at.markdown)
-    assert "Unsent draft" in text and "unsent draft" in text
+    assert "Unsent draft" in text and "cannot send email" in text
 
 
 def test_theme_filter_limits_review_table(ui_env):
@@ -130,7 +130,7 @@ def test_app_shell_navigates_to_every_page(ui_env):
     at = AppTest.from_file("../app.py", default_timeout=90).run()
     assert not at.exception, [e.value for e in at.exception]
     sidebar_text = " ".join(m.value for m in at.sidebar.markdown)
-    assert "Feedback Intelligence" in sidebar_text and "Environment" in sidebar_text
+    assert "Feedback Intelligence" in sidebar_text and "System Status" in sidebar_text
     # Pages are callables registered with st.navigation; views reach them via nav.go -> st.switch_page.
     from ui import nav
     assert set(nav.PAGES) == {"overview", "reviews", "insights", "reports", "approval", "history", "config"}
